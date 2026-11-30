@@ -35,6 +35,24 @@ clinpgx_url = "https://api.clinpgx.org/v1"
 # PubMed link prefix for citations.
 pubmed_url = "https://pubmed.ncbi.nlm.nih.gov/"
 
+#HGNC API base URL for gene symbol to HGNC ID conversion.
+hgnc_url = "https://rest.genenames.org/fetch/symbol"
+
+def hgnc_id_for_gene(gene_symbol):
+    """
+    Looks up a gene's HGNC ID (e.g. CYP2D6 -> HGNC:2625).
+    Returns (hgnc_id, temporary_failure): temporary_failure is True if HGNC couldn't be reached,
+    so the result isn't stored and the next search tries again.
+    """
+    try:
+        response = requests.get(f"{hgnc_url}/{gene_symbol}", headers={"accept": "application/json"}, timeout=30)
+        response.raise_for_status()
+        data = (response.json().get("response") or {}).get("docs") or []
+    except (requests.RequestException, ValueError) as error:
+        logger.warning("HGNC lookup failed for %s: %s", gene_symbol, error)
+        return None, True
+    return (data[0].get("hgnc_id") if data else None), False
+
 def pharmvar_api(star_allele):
     """
     Queries PharmVar to check star allele information. Possible inputs include
@@ -179,6 +197,13 @@ def pharmvar_api(star_allele):
             result["Allele_Description"] = ("No GRCh38 sequence variants listed in PharmVar "
                                             "(reference allele or structural variant)")
 
+         # Alleles with no GRCh38 variants (e.g. CYP2D6*1, *5) never reach VariantValidator, and
+        # VariantValidator may have failed, so get the HGNC ID from PharmVar's gene symbol instead.
+        if result["HGNC_ID"] is None and data.get("geneSymbol"):
+            gene = data.get("geneSymbol")
+            result["HGNC_ID"], temporary = hgnc_id_for_gene(gene)
+            if temporary:
+                result["Temporary"] = True
         return result
 
     except Exception as error:

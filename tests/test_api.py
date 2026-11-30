@@ -35,6 +35,9 @@ MOCKS = {
     "vv_LRG_outdated": load_json(MOCK_DIR / "vv_variable" / "vv_LRG_outdated.json"),
     "vv_intergenic": load_json(MOCK_DIR / "vv_variable" / "VV_NC_intergenic.json"),
     "vv_intergenic_mixed": load_json(MOCK_DIR / "vv_variable" / "vv_intergenic_mixed.json"),
+    # HGNC gene records, used when the HGNC ID can't come from VariantValidator.
+    "hgnc_cyp2d6": load_json(MOCK_DIR / "hgnc" / "hgnc_cyp2d6.json"),
+    "hgnc_cyp2c19": load_json(MOCK_DIR / "hgnc" / "hgnc_cyp2c19.json"),
 }
 
 # PharmVar allele records, swapped in with monkeypatch.setitem(MOCKS, "pharmvar_allele", ...).
@@ -104,6 +107,8 @@ def fake_get(url, headers=None, timeout=None, **kwargs):
         "clinpgx.org/v1/data/summaryAnnotation": MOCKS["clinpgx_gene"],
         "clinpgx.org/v1/data/guidelineAnnotation/": MOCKS["clinpgx_guideline"],
         "shaipup.com/market/token": {"refreshToken": "fake-refresh-token"},
+        "rest.genenames.org/fetch/symbol/CYP2D6": MOCKS["hgnc_cyp2d6"],
+        "rest.genenames.org/fetch/symbol/CYP2C19": MOCKS["hgnc_cyp2c19"],
     }
 
     for key, value in matches.items():
@@ -237,12 +242,15 @@ def test_pharmvar_reference_allele_has_no_variants(mock_pgx_apis, monkeypatch):
     assert result["Valid"] is True
     assert result["Variants"] == []
     assert result["Allele_Description"].startswith("No GRCh38 sequence variants listed in PharmVar")
+    # No variants go to VariantValidator, so the HGNC ID comes from HGNC via the gene symbol.
+    assert result["HGNC_ID"] == "HGNC:2625"
+    assert not result.get("Temporary")
 
 
 def test_pharmvar_gene_deletion_has_no_variants(mock_pgx_apis, monkeypatch):
     """
     Tests that CYP2D6*5 (whole-gene deletion, no variants in PharmVar) gives an
-    explanation instead of None.
+    explanation instead of None, and still gets the gene's HGNC ID.
     """
     monkeypatch.setitem(MOCKS, "pharmvar_allele", PHARMVAR_MOCKS["CYP2D6*5"])
 
@@ -251,6 +259,8 @@ def test_pharmvar_gene_deletion_has_no_variants(mock_pgx_apis, monkeypatch):
     assert result["Valid"] is True
     assert result["Variants"] == []
     assert result["Allele_Description"].startswith("No GRCh38 sequence variants listed in PharmVar")
+    assert result["HGNC_ID"] == "HGNC:2625"
+    assert not result.get("Temporary")
 
 
 def test_pharmvar_vv_down_sets_reason_and_temporary(mock_pgx_apis, mock_vv_api, monkeypatch):
