@@ -7,7 +7,9 @@ class star_allele_result(models.Model):
     schema_version = models.CharField(max_length=20)
     search_return = models.JSONField(null=True)
 
-    # False for temporary network/auth/parsing failures
+    # Currently always True: results with temporary failures (Temporary_Failure) are not
+    # stored, so all stored results are reusable. If temporary failures are stored in future,
+    # this field will be used to indicate whether the result is reusable.
     reusable = models.BooleanField(default=True)
 
     fetched_at = models.DateTimeField(auto_now_add=True)

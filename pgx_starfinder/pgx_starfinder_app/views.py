@@ -75,7 +75,9 @@ def search(request: HttpRequest) -> HttpResponse:
 
     # Enables old searches to be invalid when API structure is changed
     # Change this when data_unification's output changes
-    CURRENT_SCHEMA_VERSION ="v2"
+    # v3: adds Temporary_Failure, VV_Missing_Reason and per-variant VV_Note, and changes
+    # how intergenic variants and the allele description are handled (#38).
+    CURRENT_SCHEMA_VERSION = "v3"
     # Stored searches can be reused for brief period, after which new search is made
     RESULT_LIFETIME = timedelta(days=7)
 
@@ -108,29 +110,14 @@ def search(request: HttpRequest) -> HttpResponse:
 
     # When result is returned from API, check if it is valid to store
     if not served_from_database:
-        # Permanent "not found" reasons (e.g. "check input", "Not a star allele") are
-        # fine to remember, but temporary failures (network, HTTP, parsing, auth) are
-        # not, so the next search tries the APIs again.
-        reason_options = ("try again", "contact it", "failed")
-        has_temporary_failure = False
+        # data_unification sets Temporary_Failure when any source failed for a reason that
+        # may pass (network, server error, login, parsing, VariantValidator, ClinPGx
+        # guidelines). Those results are not stored, so the next search tries the APIs
+        # again. Permanent answers (e.g. "not found, check input") are stored.
+        has_temporary_failure = bool(result and result.get("Temporary_Failure"))
 
-        if result:
-            for key in (
-                "PharmVar_Missing_Reason", 
-                "CPIC_Missing_Reason", 
-                "ClinPGx_Missing_Reason",
-            ):
-
-                reason = (result.get(key) or "").lower()
-            
-                for option in reason_options:
-                    if option in reason:
-                        has_temporary_failure = True
-                        break
-
-                if has_temporary_failure:
-                    logger.info("API return has failures, result return not stored in database")
-                    break
+        if has_temporary_failure:
+            logger.info("API return has temporary failures, result not stored in database")
 
         # Create result record if valid to store
         if result and not has_temporary_failure:
