@@ -60,7 +60,13 @@
                 {% for variant in allele.Variants %}
                 <tr>
                     <td>{{ variant.Variant_HGVS|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>{{ variant.rsID|default:"Not available" }}</td>
+                    <td>  
+                        {% if variant.rsID_Link %}
+                        <a href="{{ variant.rsID_Link }}" target="_blank" rel="noopener">{{ variant.rsID }}</a>
+                        {% else %}
+                            {{ variant.rsID|default:"Not available" }}
+                        {% endif %}
+                    </td>
                     <td>{{ variant.Protein_Consequences|default:result.VV_Missing_Reason|default:"Not available" }}</td>
                     <td>{{ variant.GnomAD_Frequency|default:"Not available" }}</td>
                     <td>{{ variant.MANE_Select_Transcript|default:variant.VV_Note|default:result.VV_Missing_Reason|default:"Not available" }}</td>

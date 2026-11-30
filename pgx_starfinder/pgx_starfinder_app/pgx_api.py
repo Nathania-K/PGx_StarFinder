@@ -128,10 +128,11 @@ def pharmvar_api(star_allele):
             # variant once per reference (separate entries), and GRCh37-only entries are positions
             # where the GRCh37 reference differs, not variants on GRCh38 (e.g. CYP2D6*1 rs16947).
             if "GRCh38" in ref_collections:
+                rs_id = (variant.get("rsId") or "").strip() or None
                 var_info = {
                     "Variant_HGVS": variant.get("hgvs") if variant.get("hgvs") else None,
-                    "rsID": variant.get("rsId") if variant.get("rsId") else None,
-                    "rsID_Link": f"https://www.ncbi.nlm.nih.gov/snp/{variant.get('rsId')}" if variant.get("rsId") else None,
+                    "rsID": rs_id,
+                    "rsID_Link": f"https://www.ncbi.nlm.nih.gov/snp/{rs_id}" if rs_id else None,
                     "GnomAD_Frequency": None,
                 }
                 variant_list.append(var_info["Variant_HGVS"])
