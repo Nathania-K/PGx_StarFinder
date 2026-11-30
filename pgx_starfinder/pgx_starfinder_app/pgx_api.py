@@ -82,6 +82,7 @@ def pharmvar_api(star_allele):
 
     except requests.RequestException as error:
         result["Reason"] = f"Network failure during PharmVar consult: {error}, please try again"
+        result["Temporary"] = True
         logger.error("PharmVar request failed for %s: %s", star_allele, error)
         return result
 
@@ -105,7 +106,9 @@ def pharmvar_api(star_allele):
         variant_list = []
         for variant in data.get("variants") or []:
             ref_collections = variant.get("referenceCollections") or []
-            # Only include variants that have a GRCh38 reference collection.
+            # Only include variants that have a GRCh38 reference collection. PharmVar lists each
+            # variant once per reference (separate entries), and GRCh37-only entries are positions
+            # where the GRCh37 reference differs, not variants on GRCh38 (e.g. CYP2D6*1 rs16947).
             if "GRCh38" in ref_collections:
                 var_info = {
                     "Variant_HGVS": variant.get("hgvs") if variant.get("hgvs") else None,
@@ -130,21 +133,30 @@ def pharmvar_api(star_allele):
         allele_description = []
         if variant_list:
             vv_results = vv_api(variant_list)
+            vv_failures = []
             for var_info in result["Variants"]:
                 vv_result = vv_results.get(var_info["Variant_HGVS"]) or {}
                 var_info["Protein_Consequences"] = vv_result.get("Protein_Consequences")
                 var_info["MANE_Select_Transcript"] = vv_result.get("MANE_Select_Transcript")
+                var_info["VV_Note"] = vv_result.get("Reason") if vv_result.get("Valid") else None
                 allele_description.append(var_info["MANE_Select_Transcript"])
                 if result["HGNC_ID"] is None:
                     result["HGNC_ID"] = vv_result.get("HGNC_ID")
                 if not vv_result.get("Valid"):
                     logger.warning("No VariantValidator result for %s: %s",
                                     var_info["Variant_HGVS"], vv_result.get("Reason"))
+                    vv_failures.append(vv_result.get("Reason") or f"No VariantValidator result for {var_info['Variant_HGVS']}")
+            result["VV_Reason"] = "; ".join(dict.fromkeys(vv_failures)) or None
+            # VariantValidator runs inside this lookup, so its temporary failures are reported separately
+            # from PharmVar's own (PharmVar can be valid while VariantValidator was down).
+            result["VV_Temporary"] = any(vv_results.get(v["Variant_HGVS"], {}).get("Temporary") for v in result["Variants"])
             #merge different "NM_000088.4:c.589G>T" into one comprehensive cell content.
             base = None
             transcripts = []
+            skipped = 0
             for allele in allele_description:
                 if not allele:
+                    skipped += 1
                     continue
                 if base is None:
                     base = allele.rsplit(".", 1)[0]
@@ -152,15 +164,27 @@ def pharmvar_api(star_allele):
                 transcripts.append(transcript)
             description_merge = ";".join(transcripts)
             merge = f"{base}.[{description_merge}]"
-            result["Allele_Description"] = merge if base else None
+            # Variants with no MANE Select transcript (intergenic, or VariantValidator failed) can't be
+            # written on the transcript. Say so, so a partial description isn't read as the whole allele.
+            note = f"+{skipped} variant(s) with no MANE Select transcript, see variants table" if skipped else None
+            if base:
+                result["Allele_Description"] = f"{merge} ({note})" if note else merge
+            else:
+                # No variant had a MANE Select transcript, so there is no transcript description to show.
+                result["Allele_Description"] = note
 
-
+        else:
+            # No GRCh38 variants to send to VariantValidator (e.g. CYP2D6*1 reference allele,
+            # CYP2D6*5 whole-gene deletion).
+            result["Allele_Description"] = ("No GRCh38 sequence variants listed in PharmVar "
+                                            "(reference allele or structural variant)")
 
         return result
 
     except Exception as error:
         result["Valid"] = False
         result["Reason"] = f"Failed to extract keys from PharmVar: {error}"
+        result["Temporary"] = True
         logger.exception("Parsing PharmVar response failed for %s", star_allele)
         return result
 
@@ -202,6 +226,7 @@ def cpic_api(star_allele):
 
     except requests.RequestException as error:
         result["Reason"] = f"Network failure during CPIC allele consult: {error}, please try again"
+        result["Temporary"] = True
         logger.error("CPIC allele request failed for %s: %s", star_allele, error)
         return result
     try:
@@ -223,6 +248,7 @@ def cpic_api(star_allele):
     except Exception as error:
         result["Valid"] = False
         result["Reason"] = f"Data parsing for CPIC star allele failed. Reason: {error}"
+        result["Temporary"] = True
         logger.exception("Parsing CPIC allele response failed for %s", star_allele)
         return result
 
@@ -262,6 +288,7 @@ def clinpgx_api(star_allele):
 
     except requests.RequestException as error:
         result["Reason"] = f"Network failure during ClinPGx allele consult: {error}, please try again"
+        result["Temporary"] = True
         logger.error("ClinPGx allele request failed for %s: %s", star_allele, error)
         return result
 
@@ -332,6 +359,8 @@ def clinpgx_api(star_allele):
 
         #Each guideline is fetched once, even if several drugs share it.
         guideline_cache = {}
+        # A failed guideline fetch leaves the drug without its guideline details, so the result is incomplete.
+        guideline_failed = False
 
         for drug in drugs:
             # make the drug display in order of lowest level of evidence to highest level of evidence
@@ -361,6 +390,7 @@ def clinpgx_api(star_allele):
                     except (requests.exceptions.RequestException, ValueError) as error:
                         logger.warning("Failed to fetch guideline data for %s: %s", guideline_link, error)
                         guideline_cache[guideline_id] = None
+                        guideline_failed = True
                         continue
 
                     #Turn the HTML summary into plain text:
@@ -388,12 +418,14 @@ def clinpgx_api(star_allele):
         result["Reason"] = None
         result["Allele"] = star_allele
         result["Drugs"] = drugs
+        result["Temporary"] = guideline_failed
         logger.info("ClinPGx: %s found for %d drug(s)", star_allele, len(drugs))
         return result
 
     except Exception as error:
         result["Valid"] = False
         result["Reason"] = f"Data parsing for drug info failed. Reason: {error}"
+        result["Temporary"] = True
         logger.exception("Parsing ClinPGx drug-pair response failed for %s", gene)
         return result
 
@@ -428,14 +460,25 @@ def data_unification(star_allele):
     # hold data (or None / an empty list) and a template can loop over them safely.
     reasons = {
         "PharmVar_Missing_Reason": None if pharmvar_data["Valid"] else pharmvar_data["Reason"],
+        "VV_Missing_Reason": pharmvar_data.get("VV_Reason"),
         "CPIC_Missing_Reason": None if cpic_data["Valid"] else cpic_data["Reason"],
         "ClinPGx_Missing_Reason": None if clinpgx_data["Valid"] else clinpgx_data["Reason"],
     }
 
+    # True when any source failed for a reason that may pass (network, server error, login, parsing,
+    # a failed ClinPGx guideline fetch). Callers should not store such a result, so the next search
+    # tries the APIs again. Permanent answers (e.g. "not found, check input") are not temporary.
+    temporary_failure = bool(
+        any(data.get("Temporary") for data in (pharmvar_data, cpic_data, clinpgx_data))
+        or pharmvar_data.get("VV_Temporary")
+    )
+    if temporary_failure:
+        logger.info("Temporary failure in result for %s", star_allele)
+
     if not (pharmvar_data["Valid"] or cpic_data["Valid"] or clinpgx_data["Valid"]):
         # If every source failed, return only the reasons.
         logger.warning("No result for %s: %s", star_allele, reasons)
-        return {"Valid": False, **reasons}
+        return {"Valid": False, "Temporary_Failure": temporary_failure, **reasons}
 
     failed = [name for name, data in (("PharmVar", pharmvar_data), ("CPIC", cpic_data), ("ClinPGx", clinpgx_data))
               if not data["Valid"]]
@@ -444,6 +487,7 @@ def data_unification(star_allele):
 
     unified_result = {
         "Valid": True,
+        "Temporary_Failure": temporary_failure,
         "Allele_Data": {
             "Allele": allele_name,
             "Type": pharmvar_data.get("Type") or pharmvar_data.get("Reason"),
@@ -452,11 +496,9 @@ def data_unification(star_allele):
             "HGNC_ID": pharmvar_data.get("HGNC_ID") or pharmvar_data.get("Reason"),
             "Variants": pharmvar_data.get("Variants") or [],
             "Academic_Findings": cpic_data.get("Academic_Findings") or cpic_data.get("Reason"),
-            "Academic_Findings": cpic_data.get("Academic_Findings") or cpic_data.get("Reason"),
             "Citation_Link": cpic_data.get("Citation_Link") or [],
         },
         # Drug information from ClinPGx: one entry per drug, with its annotations and guidelines.
-        "Drug_Data": clinpgx_data.get("Drugs") or clinpgx_data.get("Reason"),
         "Drug_Data": clinpgx_data.get("Drugs") or clinpgx_data.get("Reason"),
         **reasons,
     }
