@@ -141,6 +141,17 @@ def standardise_variant(variant, records):
                 mane_hgvs = f"{mane_transcript}:{mane_idx}"
                 break
 
+    if found_record.get("is_intergenic") and grch38_hgvs:
+        notes.append(f"{variant} is intergenic (no overlapping transcript), so there is no MANE Select transcript or protein consequence.")
+        result["Valid"] = True
+        result["Reason"] = " ".join(notes)
+        result["GRCh38_HGVS"] = grch38_hgvs
+        result["MANE_Select_Transcript"] = None
+        result["HGNC_ID"] = hgnc_id
+        result["Protein_Consequences"] = None
+        logger.info("Intergenic variant %s -> %s (no overlapping transcript)", variant, grch38_hgvs)
+        return result
+    
     if not mane_transcript or not grch38_hgvs:
         result["Reason"] = f"Could not get a GRCh38 position or MANE Select transcript for {variant}, check input"
         logger.warning("Incomplete VariantValidator result for %s", variant)
@@ -217,7 +228,7 @@ def vv_api(variant_hgvs):
             tokens = get_initial_tokens(vv_email, vv_password)
             # If the login fails, we get a dictionary with Valid=False and a Reason.
             if not isinstance(tokens, tuple) or len(tokens) != 3:
-                error_result = {"Valid": False, "Reason": "VariantValidator login returned an unexpected result, contact IT."}
+                error_result = {"Valid": False, "Reason": "VariantValidator login returned an unexpected result, contact IT.", "Temporary": True}
                 logger.error("Unexpected get_initial_tokens result: %r", type(tokens))
             else:
                 id_token, refresh_token, session_cookie = tokens
@@ -240,6 +251,8 @@ def vv_api(variant_hgvs):
 
                         # Records from a batch come back together; submitted_variant says which input each belongs to.
                         submitted = record.get("submitted_variant")
+                        # If the key starts with "intergenic_variant", mark it as intergenic.
+                        record["is_intergenic"] = key.startswith("intergenic_variant")
                         if submitted not in variant_results:
                             variant_results[submitted] = []
                         variant_results[submitted].append(record)
@@ -249,11 +262,11 @@ def vv_api(variant_hgvs):
 
         except requests.RequestException as error:
             logger.error("VariantValidator request failed for %s: %s", to_query, error)
-            error_result = {"Valid": False, "Reason": f"Network failure during VariantValidator consult: {error}, please try again"}
+            error_result = {"Valid": False, "Reason": f"Network failure during VariantValidator consult: {error}, please try again", "Temporary": True}
 
         except Exception as error:
             logger.exception("Reading VariantValidator response failed for %s", to_query)
-            error_result = {"Valid": False, "Reason": f"Failed to extract keys from VariantValidator variant: {error}"}
+            error_result = {"Valid": False, "Reason": f"Failed to extract keys from VariantValidator variant: {error}", "Temporary": True}
     # Now we have either a valid variant_results dictionary or an error_result to apply to all variants.
     for variant in to_query:
         if error_result:
@@ -262,7 +275,7 @@ def vv_api(variant_hgvs):
         try:
             results[variant] = standardise_variant(variant, variant_results.get(variant, []))
         except Exception as error:
-            results[variant] = {"Valid": False, "Reason": f"Failed to extract keys from VariantValidator variant: {error}"}
+            results[variant] = {"Valid": False, "Reason": f"Failed to extract keys from VariantValidator variant: {error}", "Temporary": True}
             logger.exception("Parsing VariantValidator response failed for %s", variant)
 
     # One input gives one result; a list gives results keyed by each input, in input order.

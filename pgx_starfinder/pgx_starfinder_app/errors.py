@@ -33,4 +33,6 @@ def handle_http_error(error, api_name="API", context="consult"):
         logger.error("%s returned HTTP %s during %s: %s",
                      api_name, status_code, context, error)
 
-    return {"Valid": False, "Reason": reason}
+    # Temporary: the same request may work later (server error, login/API key problem), so the
+    # result must not be stored. A 404 means the item doesn't exist, which is a permanent answer.
+    return {"Valid": False, "Reason": reason, "Temporary": status_code != 404}
