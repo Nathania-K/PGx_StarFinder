@@ -5,7 +5,7 @@ from pathlib import Path
 import logging
 from dotenv import load_dotenv
 import requests
-from pgx_starfinder.pgx_starfinder_app.errors import handle_http_error
+from pgx_starfinder.pgx_starfinder_app.errors import handle_request_error
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +29,9 @@ def get_initial_tokens(vv_email, vv_password):
     encoded_credentials = base64.b64encode(credentials.encode()).decode()
     headers = {"Authorization": f"Basic {encoded_credentials}"}
 
-    try:
-        response = requests.get(vv_token_url, headers=headers, timeout=30)
-        response.raise_for_status() # Raises an exception for bad responses
-    except requests.exceptions.HTTPError as error:
-        return handle_http_error(error, api_name="VariantValidator", context="initial token retrieval")
+    # A failed login raises a requests exception, which vv_api turns into a result with a Reason.
+    response = requests.get(vv_token_url, headers=headers, timeout=30)
+    response.raise_for_status() # Raises an exception for bad responses
 
     id_token = response.headers.get('Authorization', '').replace('Bearer ', '')
     refresh_token = response.json().get('refreshToken')
@@ -75,6 +73,15 @@ def standardise_variant(variant, records):
     Picks the GRCh38 version of a variant and the latest MANE transcript.
     """
     result = {"Valid": False, "Reason": None}
+
+    # VariantValidator returns a record even for an invalid variant, so no record at all means
+    # the response was incomplete (a problem on VariantValidator's side): try again next search.
+    if not records:
+        logger.warning("No VariantValidator record returned for %s", variant)
+        result["Reason"] = f"VariantValidator returned no result for {variant}, please try again later."
+        result["Temporary"] = True
+        return result
+
     found_record = None
     mane_record = None
 
@@ -225,44 +232,37 @@ def vv_api(variant_hgvs):
 
     if to_query:
         try:
-            tokens = get_initial_tokens(vv_email, vv_password)
-            # If the login fails, we get a dictionary with Valid=False and a Reason.
-            if not isinstance(tokens, tuple) or len(tokens) != 3:
-                error_result = {"Valid": False, "Reason": "VariantValidator login returned an unexpected result, contact IT.", "Temporary": True}
-                logger.error("Unexpected get_initial_tokens result: %r", type(tokens))
-            else:
-                id_token, refresh_token, session_cookie = tokens
-                algorithm_url = f"{vv_base_url}/{vv_variant_endpoint}?owner={vv_owner}&shaip={vv_shaip}"
+            id_token, refresh_token, session_cookie = get_initial_tokens(vv_email, vv_password)
+            algorithm_url = f"{vv_base_url}/{vv_variant_endpoint}?owner={vv_owner}&shaip={vv_shaip}"
 
-                payload = [{
-                    "variant_description": to_query,
-                    "genome_build": "GRCh38",
-                    "select_transcripts": ["mane_select"],
-                }]
+            payload = [{
+                "variant_description": to_query,
+                "genome_build": "GRCh38",
+                "select_transcripts": ["mane_select"],
+            }]
 
-                api_response = call_algorithm_api(id_token, algorithm_url, payload, session_cookie)
-                api_response = api_response if isinstance(api_response, list) else [api_response]
+            api_response = call_algorithm_api(id_token, algorithm_url, payload, session_cookie)
+            api_response = api_response if isinstance(api_response, list) else [api_response]
 
-                for response in api_response:
-                    #skip the "flag" and "metadata" keys, and any non-dict values.
-                    for key, record in response.items():
-                        if key in ("flag", "metadata") or not isinstance(record, dict):
-                            continue
+            for response in api_response:
+                #skip the "flag" and "metadata" keys, and any non-dict values.
+                for key, record in response.items():
+                    if key in ("flag", "metadata") or not isinstance(record, dict):
+                        continue
 
-                        # Records from a batch come back together; submitted_variant says which input each belongs to.
-                        submitted = record.get("submitted_variant")
-                        # If the key starts with "intergenic_variant", mark it as intergenic.
-                        record["is_intergenic"] = key.startswith("intergenic_variant")
-                        if submitted not in variant_results:
-                            variant_results[submitted] = []
-                        variant_results[submitted].append(record)
-
-        except requests.exceptions.HTTPError as error:
-            error_result = handle_http_error(error, api_name="VariantValidator", context=f"variant lookup for {to_query}")
+                    # Records from a batch come back together; submitted_variant says which input each belongs to.
+                    submitted = record.get("submitted_variant")
+                    # If the key starts with "intergenic_variant", mark it as intergenic.
+                    record["is_intergenic"] = key.startswith("intergenic_variant")
+                    if submitted not in variant_results:
+                        variant_results[submitted] = []
+                    variant_results[submitted].append(record)
 
         except requests.RequestException as error:
-            logger.error("VariantValidator request failed for %s: %s", to_query, error)
-            error_result = {"Valid": False, "Reason": f"Network failure during VariantValidator consult: {error}, please try again", "Temporary": True}
+            # Login or lookup failed. The variants are in the request body, not the URL: invalid
+            # variants come back inside a normal 200 response, so even a 404 means the API failed.
+            error_result = handle_request_error(error, api_name="VariantValidator",
+                                                context=f"variant lookup for {to_query}", item_in_url=False)
 
         except Exception as error:
             logger.exception("Reading VariantValidator response failed for %s", to_query)

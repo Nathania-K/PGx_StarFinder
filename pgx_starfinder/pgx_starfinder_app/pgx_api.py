@@ -9,7 +9,7 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from pgx_starfinder.pgx_starfinder_app.errors import handle_http_error
+from pgx_starfinder.pgx_starfinder_app.errors import handle_request_error
 from pgx_starfinder.pgx_starfinder_app.vv_api import vv_api
 
 # This file talks to external pharmacogenomics databases.
@@ -95,14 +95,9 @@ def pharmvar_api(star_allele):
         response.raise_for_status()
         data = response.json()
 
-    except requests.exceptions.HTTPError as error:
-        return handle_http_error(error, api_name="PharmVar", context="allele consult")
-
     except requests.RequestException as error:
-        result["Reason"] = f"Network failure during PharmVar consult: {error}, please try again"
-        result["Temporary"] = True
-        logger.error("PharmVar request failed for %s: %s", star_allele, error)
-        return result
+        # The allele is in the URL, so a 404 means it isn't in PharmVar (permanent).
+        return handle_request_error(error, api_name="PharmVar", context=f"allele consult for {star_allele}")
 
     try:
         # PharmVar may return no matching record.
@@ -247,14 +242,12 @@ def cpic_api(star_allele):
         allele_response.raise_for_status()
         allele_info = allele_response.json()
 
-    except requests.exceptions.HTTPError as error:
-        return handle_http_error(error, api_name="CPIC", context="allele consult")
-
     except requests.RequestException as error:
-        result["Reason"] = f"Network failure during CPIC allele consult: {error}, please try again"
-        result["Temporary"] = True
-        logger.error("CPIC allele request failed for %s: %s", star_allele, error)
-        return result
+        # CPIC filters by query parameters, so an allele with no match returns 200 with an empty
+        # list (handled below). A 404 means the endpoint itself failed (e.g. "Could not find the
+        # table"), so it is never a permanent answer about the allele.
+        return handle_request_error(error, api_name="CPIC", context=f"allele consult for {star_allele}",
+                                    item_in_url=False)
     try:
         if not allele_info:
             result["Reason"] = f"No CPIC records found for star allele: {star_allele}, check input, please note that CPIC does not record suballele info"
@@ -309,14 +302,9 @@ def clinpgx_api(star_allele):
         response.raise_for_status()
         clinpgx_data = response.json().get("data") or []
 
-    except requests.exceptions.HTTPError as error:
-        return handle_http_error(error, api_name="ClinPGx", context="allele consult")
-
     except requests.RequestException as error:
-        result["Reason"] = f"Network failure during ClinPGx allele consult: {error}, please try again"
-        result["Temporary"] = True
-        logger.error("ClinPGx allele request failed for %s: %s", star_allele, error)
-        return result
+        # ClinPGx returns 404 "No results matching criteria" for a gene it has no data for (permanent).
+        return handle_request_error(error, api_name="ClinPGx", context=f"allele consult for {star_allele}")
 
     try:
         if not clinpgx_data:
@@ -412,11 +400,19 @@ def clinpgx_api(star_allele):
 
                         guideline_response.raise_for_status()
                         guideline_data = guideline_response.json().get("data") or {}
+                        if not isinstance(guideline_data, dict):
+                            raise ValueError(f"unexpected guideline data: {type(guideline_data).__name__}")
 
-                    except (requests.exceptions.RequestException, ValueError) as error:
-                        logger.warning("Failed to fetch guideline data for %s: %s", guideline_link, error)
+                    except (requests.RequestException, ValueError, AttributeError) as error:
+                        # The drug is shown without this guideline. Only a 404 (guideline no longer
+                        # exists, permanent) still lets the result be stored.
                         guideline_cache[guideline_id] = None
-                        guideline_failed = True
+                        if isinstance(error, requests.RequestException):
+                            failure = handle_request_error(error, api_name="ClinPGx", context=f"guideline {guideline_id}")
+                        else:
+                            logger.warning("Unreadable guideline data for %s: %s", guideline_link, error)
+                            failure = {"Temporary": True}
+                        guideline_failed = guideline_failed or failure["Temporary"]
                         continue
 
                     #Turn the HTML summary into plain text:
