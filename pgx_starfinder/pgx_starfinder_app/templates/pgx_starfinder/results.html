@@ -17,12 +17,14 @@
     </div>
 
     <!-- ========================================================================== -->
-    <!-- Warning display if information missing from PharmVar/CPIC/ClinPGx          -->
+    <!-- Warning display if information missing from PharmVar/VVrest2/CPIC/ClinPGx  -->
     <!-- ========================================================================== -->
 
-    {% if result.PharmVar_Missing_Reason or result.CPIC_Missing_Reason or result.ClinPGx_Missing_Reason %}
+    {% if result.Temporary_Failure or result.PharmVar_Missing_Reason or result.VV_Missing_Reason or result.CPIC_Missing_Reason or result.ClinPGx_Missing_Reason %}
         <section class="results missing-notes">
+            {% if result.Temporary_Failure %}<p><strong>Incomplete result:</strong> some information could not be retrieved. Search again later for the complete result.</p>{% endif %}
             {% if result.PharmVar_Missing_Reason %}<p><strong>PharmVar:</strong> {{ result.PharmVar_Missing_Reason }}</p>{% endif %}
+            {% if result.VV_Missing_Reason %}<p><strong>VariantValidator:</strong> {{ result.VV_Missing_Reason }}</p>{% endif %}
             {% if result.CPIC_Missing_Reason %}<p><strong>CPIC:</strong> {{ result.CPIC_Missing_Reason }}</p>{% endif %}
             {% if result.ClinPGx_Missing_Reason %}<p><strong>ClinPGx:</strong> {{ result.ClinPGx_Missing_Reason }}</p>{% endif %}
         </section>
@@ -42,7 +44,7 @@
                 <tr><th>Allele Type</th><td>{{ allele.Type|default:result.PharmVar_Missing_Reason }}</td></tr>
                 <tr><th>PharmVar ID</th><td>{{ allele.PharmVar_ID|default:result.PharmVar_Missing_Reason }}</td></tr>
                 <tr><th>Allele Description</th><td>{{ allele.Allele_Description|default:result.PharmVar_Missing_Reason }}</td></tr>
-                <tr><th>HGNC ID</th><td>{{ allele.HGNC_ID|default:result.PharmVar_Missing_Reason }}</td></tr>
+                <tr><th>HGNC ID</th><td>{{ allele.HGNC_ID|default:result.VV_Missing_Reason|default:"Not available" }}</td></tr>
             </table>
 
             <h3>Variant Information</h3>
@@ -58,10 +60,16 @@
                 {% for variant in allele.Variants %}
                 <tr>
                     <td>{{ variant.Variant_HGVS|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>{{ variant.rsID|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>{{ variant.Protein_Consequences|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>{{ variant.GnomAD_Frequency|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>{{ variant.MANE_Select_Transcript|default:result.PharmVar_Missing_Reason }}</td>
+                    <td>  
+                        {% if variant.rsID_Link %}
+                        <a href="{{ variant.rsID_Link }}" target="_blank" rel="noopener">{{ variant.rsID }}</a>
+                        {% else %}
+                            {{ variant.rsID|default:"Not available" }}
+                        {% endif %}
+                    </td>
+                    <td>{{ variant.Protein_Consequences|default:result.VV_Missing_Reason|default:"Not available" }}</td>
+                    <td>{{ variant.GnomAD_Frequency|default:"Not available" }}</td>
+                    <td>{{ variant.MANE_Select_Transcript|default:variant.VV_Note|default:result.VV_Missing_Reason|default:"Not available" }}</td>
                 </tr>
                 {% endfor %}
             </table>
