@@ -21,6 +21,15 @@ HOME_TEMPLATE = "pgx_starfinder/index.html"
 RESULTS_TEMPLATE = "pgx_starfinder/results.html"
 LINKS_TEMPLATE = "pgx_starfinder/links.html"
 
+# Enables old searches to be invalid when API structure is changed
+# Change this when data_unification's output changes
+# v3: adds Temporary_Failure, VV_Missing_Reason and per-variant VV_Note, and changes
+# how intergenic variants and the allele description are handled (#38). A 404 from 
+# CPIC or VariantValidator is temporary, so v3 results cached with it are dropped.
+CURRENT_SCHEMA_VERSION = "v3"
+# Stored searches can be reused for brief period, after which new search is made
+RESULT_LIFETIME = timedelta(days=7)
+
 # Defines and render application homepage.
 def home(request: HttpRequest) -> HttpResponse:
     """
@@ -72,15 +81,6 @@ def search(request: HttpRequest) -> HttpResponse:
         )
 
     logger.info("searching for star allele: %s", search_term)
-
-    # Enables old searches to be invalid when API structure is changed
-    # Change this when data_unification's output changes
-    # v3: adds Temporary_Failure, VV_Missing_Reason and per-variant VV_Note, and changes
-    # how intergenic variants and the allele description are handled (#38). A 404 from 
-    # CPIC or VariantValidator is temporary, so v3 results cached with it are dropped.
-    CURRENT_SCHEMA_VERSION = "v3"
-    # Stored searches can be reused for brief period, after which new search is made
-    RESULT_LIFETIME = timedelta(days=7)
 
     result_instance = None
     normalised_term = search_term.upper()
