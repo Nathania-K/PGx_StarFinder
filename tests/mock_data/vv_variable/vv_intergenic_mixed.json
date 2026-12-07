@@ -1,0 +1,202 @@
+{
+    "NM_000769.4:c.991A>G": {
+        "alt_genomic_loci": [],
+        "annotations": {
+            "chromosome": "10",
+            "db_xref": {
+                "CCDS": "CCDS7436.1",
+                "ensemblgene": null,
+                "hgnc": "HGNC:2621",
+                "ncbigene": "1557",
+                "select": "MANE"
+            },
+            "ensembl_select": false,
+            "mane_plus_clinical": false,
+            "mane_select": true,
+            "map": "10q23.33",
+            "note": "cytochrome P450 family 2 subfamily C member 19",
+            "refseq_select": true,
+            "variant": "0"
+        },
+        "gene_ids": {
+            "ccds_ids": [
+                "CCDS7436"
+            ],
+            "ensembl_gene_id": "ENSG00000165841",
+            "entrez_gene_id": "1557",
+            "hgnc_id": "HGNC:2621",
+            "omim_id": [
+                "124020"
+            ],
+            "ucsc_id": "uc010qnz.3"
+        },
+        "gene_symbol": "CYP2C19",
+        "genome_context_intronic_sequence": "",
+        "hgvs_lrg_transcript_variant": "LRG_584t1:c.991A>G",
+        "hgvs_lrg_variant": "LRG_584:g.85186A>G",
+        "hgvs_predicted_protein_consequence": {
+            "lrg_slr": "LRG_584p1:p.(I331V)",
+            "lrg_tlr": "LRG_584p1:p.(Ile331Val)",
+            "slr": "NP_000760.1:p.(I331V)",
+            "tlr": "NP_000760.1:p.(Ile331Val)"
+        },
+        "hgvs_refseqgene_variant": "NG_008384.3:g.85186A>G",
+        "hgvs_transcript_variant": "NM_000769.4:c.991A>G",
+        "lovd_corrections": null,
+        "lovd_messages": null,
+        "primary_assembly_loci": {
+            "grch37": {
+                "hgvs_genomic_description": "NC_000010.10:g.96602623=",
+                "vcf": {
+                    "alt": "G",
+                    "chr": "10",
+                    "pos": "96602623",
+                    "ref": "G"
+                }
+            },
+            "grch38": {
+                "hgvs_genomic_description": "NC_000010.11:g.94842866A>G",
+                "vcf": {
+                    "alt": "G",
+                    "chr": "10",
+                    "pos": "94842866",
+                    "ref": "A"
+                }
+            },
+            "hg19": {
+                "hgvs_genomic_description": "NC_000010.10:g.96602623=",
+                "vcf": {
+                    "alt": "G",
+                    "chr": "chr10",
+                    "pos": "96602623",
+                    "ref": "G"
+                }
+            },
+            "hg38": {
+                "hgvs_genomic_description": "NC_000010.11:g.94842866A>G",
+                "vcf": {
+                    "alt": "G",
+                    "chr": "chr10",
+                    "pos": "94842866",
+                    "ref": "A"
+                }
+            }
+        },
+        "reference_sequence_records": {
+            "lrg": "http://ftp.ebi.ac.uk/pub/databases/lrgex/pending/LRG_584.xml",
+            "protein": "https://www.ncbi.nlm.nih.gov/nuccore/NP_000760.1",
+            "refseqgene": "https://www.ncbi.nlm.nih.gov/nuccore/NG_008384.3",
+            "transcript": "https://www.ncbi.nlm.nih.gov/nuccore/NM_000769.4"
+        },
+        "refseqgene_context_intronic_sequence": "",
+        "rna_variant_descriptions": null,
+        "selected_assembly": "GRCh38",
+        "submitted_variant": "NC_000010.11:g.94842866A>G",
+        "transcript_description": "Homo sapiens cytochrome P450 family 2 subfamily C member 19 (CYP2C19), mRNA",
+        "validation_warnings": [
+            "The current status of LRG_584 is pending therefore changes may be made to the LRG reference sequence"
+        ],
+        "variant_exonic_positions": {
+            "NC_000010.10": {
+                "end_exon": "7",
+                "start_exon": "7"
+            },
+            "NC_000010.11": {
+                "end_exon": "7",
+                "start_exon": "7"
+            },
+            "NG_008384.3": {
+                "end_exon": "7",
+                "start_exon": "7"
+            }
+        }
+    },
+    "flag": "gene_variant",
+    "intergenic_variant_1": {
+        "alt_genomic_loci": [],
+        "annotations": {},
+        "gene_ids": {
+            "ccds_ids": [
+                "CCDS7436"
+            ],
+            "ensembl_gene_id": "ENSG00000165841",
+            "entrez_gene_id": "1557",
+            "hgnc_id": "HGNC:2621",
+            "omim_id": [
+                "124020"
+            ],
+            "ucsc_id": "uc010qnz.3"
+        },
+        "gene_symbol": "CYP2C19",
+        "genome_context_intronic_sequence": "",
+        "hgvs_lrg_transcript_variant": "",
+        "hgvs_lrg_variant": "",
+        "hgvs_predicted_protein_consequence": {
+            "lrg_slr": "",
+            "lrg_tlr": "",
+            "slr": "",
+            "tlr": ""
+        },
+        "hgvs_refseqgene_variant": "NG_008384.2:g.4195C>T",
+        "hgvs_transcript_variant": "",
+        "lovd_corrections": null,
+        "lovd_messages": null,
+        "primary_assembly_loci": {
+            "grch37": {
+                "hgvs_genomic_description": "NC_000010.10:g.96521657C>T",
+                "vcf": {
+                    "alt": "T",
+                    "chr": "10",
+                    "pos": "96521657",
+                    "ref": "C"
+                }
+            },
+            "grch38": {
+                "hgvs_genomic_description": "NC_000010.11:g.94761900C>T",
+                "vcf": {
+                    "alt": "T",
+                    "chr": "10",
+                    "pos": "94761900",
+                    "ref": "C"
+                }
+            },
+            "hg19": {
+                "hgvs_genomic_description": "NC_000010.10:g.96521657C>T",
+                "vcf": {
+                    "alt": "T",
+                    "chr": "chr10",
+                    "pos": "96521657",
+                    "ref": "C"
+                }
+            },
+            "hg38": {
+                "hgvs_genomic_description": "NC_000010.11:g.94761900C>T",
+                "vcf": {
+                    "alt": "T",
+                    "chr": "chr10",
+                    "pos": "94761900",
+                    "ref": "C"
+                }
+            }
+        },
+        "reference_sequence_records": {
+            "refseqgene": "https://www.ncbi.nlm.nih.gov/nuccore/NG_008384.2"
+        },
+        "refseqgene_context_intronic_sequence": "",
+        "rna_variant_descriptions": null,
+        "selected_assembly": "GRCh38",
+        "submitted_variant": "NC_000010.11:g.94761900C>T",
+        "transcript_description": "",
+        "validation_warnings": [
+            "No individual transcripts have been identified that fully overlap the described variation in the genomic sequence. Large variants might span one or more genes and are currently only described at the genome (g.) level."
+        ],
+        "variant_exonic_positions": null
+    },
+    "metadata": {
+        "variantvalidator_hgvs_version": "4.0.0",
+        "variantvalidator_version": "4.0.1.dev7+gbdab9c72f",
+        "vvdb_version": "vvdb_2025_3",
+        "vvseqrepo_db": "VV_SR_2025_02/master",
+        "vvta_version": "vvta_2025_02"
+    }
+}
