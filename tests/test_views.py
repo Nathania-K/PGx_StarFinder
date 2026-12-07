@@ -7,7 +7,9 @@ pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/.
 
 from django.urls import reverse
 
-
+# ------------------------------------------------------------------
+# App route tests
+# ------------------------------------------------------------------
 def test_home_page_returns_200(client):
     """views.home returns the home page with status 200."""
     response = client.get(reverse("home"))
@@ -63,3 +65,7 @@ def test_empty_search_returns_400(client, monkeypatch):
     assert response.context["error_message"] == "Please enter a star allele."
     # The pretend API function was never called, so the list is empty.
     assert calls == []
+
+# ------------------------------------------------------------------
+# Models logic tests
+# ------------------------------------------------------------------
