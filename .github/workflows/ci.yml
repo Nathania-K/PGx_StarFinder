@@ -6,6 +6,7 @@ name: Continuous Integration (local)
 #Codecov runs on every push/pull request in main and develop branches with upload to CodeCov for reporting.
 on:
   push:
+    branches: [ develop, main ]
   pull_request:
     branches: [ develop, main ]
 
