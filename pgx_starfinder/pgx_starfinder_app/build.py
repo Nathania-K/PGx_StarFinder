@@ -138,7 +138,9 @@ def build_alleles(names, schema_version, database="default", max_retries=2, paus
                 "search_return": result,
                 "status": status,
                 "pharmvar_id": pharmvar_id_from(result),
-                "reusable": True,
+                # A failed result must not be reused by search, so the app
+                # contacts the services again.
+                "reusable": status != "failed",
                 # expires_at is still required by the model. A versioned file does not
                 # expire, so use a date far in the future until the field is removed.
                 "expires_at": timezone.now() + timedelta(days=365 * 100),

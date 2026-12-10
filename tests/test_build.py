@@ -113,6 +113,10 @@ def test_build_alleles_stores_skips_and_retries(monkeypatch):
         "TESTGENE*3": "failed",
     }
     assert (
+        star_allele_result.objects.get(normalised_term="TESTGENE*3").reusable is False
+    )
+    assert star_allele_result.objects.get(normalised_term="TESTGENE*1").reusable is True
+    assert (
         star_allele_result.objects.get(normalised_term="TESTGENE*1").pharmvar_id
         == "PV00001"
     )
