@@ -1,3 +1,10 @@
+"""Tests for the Django views and HTML pages.
+
+Covers the home and search views in
+pgx_starfinder/pgx_starfinder_app/views.py and the templates in
+pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/.
+"""
+
 import pytest
 from django.urls import reverse
 from django.test import Client
@@ -11,12 +18,6 @@ from pgx_starfinder.pgx_starfinder_app.views import CURRENT_SCHEMA_VERSION
 # ------------------------------------------------------------------
 # App route tests
 # ------------------------------------------------------------------
-"""Tests for the Django views and HTML pages.
-
-Covers the home and search views in
-pgx_starfinder/pgx_starfinder_app/views.py and the templates in
-pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/.
-"""
 
 def test_home_page_returns_200(client):
     """views.home returns the home page with status 200."""
@@ -223,6 +224,4 @@ def test_fail_return_stored(mock_data_unification):
 
     assert saved_search.result == saved_result
     assert saved_search.served_from_database is False
-
-    # Test result is reused appropriately
 
