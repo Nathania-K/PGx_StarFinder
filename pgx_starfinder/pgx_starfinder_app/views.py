@@ -3,7 +3,8 @@ Django views for displaying the search form and rendering unified PharmVar and C
 
 There are two searches for now: the read-only search answers from the
 versioned reference database (#47), and the older live search calls the
-services directly. See reference_search for why both are kept.
+services directly. See the Notes section of the reference_search
+docstring for why both are kept.
 """
 import logging
 from pathlib import Path
