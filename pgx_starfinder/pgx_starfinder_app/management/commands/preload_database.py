@@ -46,16 +46,20 @@ Module developed using code written by Claude AI.
 # 1. Tidy the gene symbols the user typed.
 # 2. Read the git commit of the code, so the file records which code built
 #    it, and refuse if the code has uncommitted changes.
-# 3. Point the "reference" database at data/pgx_v{N}.sqlite3 and create
-#    its tables.
-# 4. Look up this version's record:
+# 3. Ask PharmVar for the star alleles of the genes. Refuse if any gene has
+#    none (a typo, or a gene without star alleles), before any file is
+#    created, so a refused build leaves nothing behind.
+# 4. Switch Django's "reference" database (the second database defined in
+#    settings.DATABASES, used for versioned data) to this version's file,
+#    data/pgx_v{N}.sqlite3, and create its tables if they don't exist yet.
+# 5. Look up this version's record:
 #       new version        -> create the record
 #       finished version   -> refuse (never change a finished version)
 #       different genes    -> refuse (one version, one gene set)
 #       different commit   -> refuse (one version, one version of the code)
 #       otherwise          -> carry on (resume an unfinished build)
-# 5. Ask PharmVar for the star alleles of the genes, and build them.
-# 6. Record how many results the file holds, and mark the version finished
+# 6. Build the alleles (stored ones are skipped, failures retried).
+# 7. Record how many results the file holds, and mark the version finished
 #    only if no stored result has failed.
 
 import logging
@@ -205,7 +209,7 @@ class Command(BaseCommand):
         CommandError
             If the code has uncommitted changes, or the version is already
             finished, or the version was started with other genes or another
-            commit, or PharmVar returns no star alleles for the genes.
+            commit, or PharmVar returns no star alleles for any of the genes.
         """
         version_number = options["data_version"]
 
@@ -217,12 +221,40 @@ class Command(BaseCommand):
         # Step 2: the commit of the code doing the build.
         commit_hash = current_commit()
 
-        # Step 3: switch to this version's file, data/pgx_vN.sqlite3 (N from
+        # Step 3: get the star alleles from PharmVar. Every gene must have at
+        # least one, otherwise the version would record a gene it does not
+        # contain. A user gets the genes they asked for, or no database.
+        # This runs before step 4 creates the file, so a refused build leaves
+        # no file behind.
+        #
+        # A gene can come back with none for two reasons:
+        # - PharmVar does not know the symbol (HTTP 404, usually a typo).
+        #   allele_names() in build.py logs a warning and skips that gene
+        #   rather than stopping, so the check below is what stops the build.
+        # - PharmVar knows the gene but names its variants by rsID, not star
+        #   allele (for example DPYD), so allele_names() keeps none of them.
+        allele_name_list = allele_names(gene_symbols)
+        genes_without_alleles = [
+            gene_symbol
+            for gene_symbol in gene_symbols
+            if not any(
+                allele_name.upper().startswith(gene_symbol + "*")
+                for allele_name in allele_name_list
+            )
+        ]
+        if genes_without_alleles:
+            raise CommandError(
+                "PharmVar returned no star alleles for "
+                f"{' '.join(genes_without_alleles)}. Check the gene symbols; "
+                "nothing was built."
+            )
+
+        # Step 4: switch to this version's file, data/pgx_vN.sqlite3 (N from
         # --data-version), and create its tables if they don't exist yet.
         version_file_path = use_version_file(version_number)
         call_command("migrate", database=REFERENCE_DATABASE, verbosity=0)
 
-        # Step 4: find this version's record, and decide whether to start a
+        # Step 5: find this version's record, and decide whether to start a
         # new build, resume an unfinished one, or refuse.
         version_record = (
             data_version.objects.using(REFERENCE_DATABASE)
@@ -256,8 +288,8 @@ class Command(BaseCommand):
                 "or build a new version."
             )
         
-        # If none of the checks above stopped the build, this version was
-        # started before with the same genes and code and is not finished,
+        # If none of the checks above stopped the build, this is either a new
+        # version, or an unfinished one started with the same genes and code,
         # so carry on: alleles already stored will be skipped.
         logger.info(
             "Building version %s for %s into %s with code commit %s",
@@ -273,26 +305,21 @@ class Command(BaseCommand):
             f"into {version_file_path}"
         )
 
-        # Step 5: get the star alleles from PharmVar and build them.
-        # build_alleles skips alleles already stored and retries failures.
-        allele_name_list = allele_names(gene_symbols)
-        if not allele_name_list:
-            raise CommandError(
-                f"PharmVar returned no star alleles for {genes_as_text}."
-            )
+        # Step 6: Build. build_alleles skips alleles already stored and
+        # retries failures.
         counts_this_run = build_alleles(
             allele_name_list, CURRENT_SCHEMA_VERSION, database=REFERENCE_DATABASE
         )
 
-        # Step 6: update this version's data_version row with how many
+        # Step 7: update this version's data_version row with how many
         # results the file holds and whether it is finished. Every stored
         # result is counted, including those from earlier runs, so a failure
         # left over from a previous run is still caught.
         #
-        # Once the version is finished, step 4 refuses any further run, so
-        # the row is frozen. A run that stops early (refused in step 4, or
-        # crashed in step 5) never reaches here, so an interrupted build is
-        # never marked finished. built_at and code_commit keep the values
+        # Once the version is finished, step 5 refuses any further run, so
+        # the row is frozen. A run that stops early (refused in step 3 or 5,
+        # or crashed while building) never reaches here, so an interrupted
+        # build is never marked finished. built_at and code_commit keep the values
         # from the first run.
         stored_results = star_allele_result.objects.using(REFERENCE_DATABASE)
         any_failed = stored_results.filter(status="failed").exists()
@@ -312,9 +339,10 @@ class Command(BaseCommand):
             elapsed_minutes,
         )
 
-        # Show the result in the terminal for whoever ran the command (the
-        # logger above keeps the lasting record). self.stdout.write is used
-        # instead of print() so the tests can capture this message and check it.
+        # Show the result in the terminal 
+        # (the logger above keeps the lasting record).
+        # self.stdout.write is used instead of print()
+        # so the tests can capture this message and check it.
         self.stdout.write(f"Counts this run: {counts_this_run}")
         if version_record.finished:
             self.stdout.write(
