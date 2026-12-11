@@ -31,8 +31,12 @@ from .pgx_api import data_unification, pm_key, pm_url
 
 logger = logging.getLogger(__name__)
 
-# A PharmVar ID is "PV" followed by digits, e.g. PV00614 for CYP2C19*17.
+# A PharmVar ID is "PV" followed by digits, for example PV00614 for CYP2C19*17.
 PHARMVAR_ID_PATTERN = re.compile(r"^PV\d+$")
+
+# Statuses that mean an allele is saved for good, so a rerun can skip it.
+# Failed alleles are retried, so they are not final and not included here.
+FINAL_STATUSES = ["complete", "partial"]
 
 
 def allele_names(genes, pause=0.5):
@@ -69,26 +73,40 @@ def allele_names(genes, pause=0.5):
     preload_database command checks the list afterwards and refuses to build
     if any requested gene has no star alleles.
     """
-    headers = {"accept": "application/json", "api-key": pm_key}
-    names = set()
-    for gene in genes:
-        response = requests.get(f"{pm_url}/genes/{gene}", headers=headers, timeout=60)
+    request_headers = {"accept": "application/json", "api-key": pm_key}
+    all_allele_names = set()
+
+    for gene_symbol in genes:
+        response = requests.get(
+            f"{pm_url}/genes/{gene_symbol}", headers=request_headers, timeout=60
+        )
+
+        # Unknown gene: warn and move on to the next one.
         if response.status_code == 404:
-            logger.warning("PharmVar has no gene %s, so it is skipped", gene)
+            logger.warning("PharmVar has no gene %s, so it is skipped", gene_symbol)
             continue
+
+        # Any other error stops the build (see Raises).
         response.raise_for_status()
-        gene_names = set()
+
+        # Keep only active star alleles.
+        gene_allele_names = set()
         for allele in response.json().get("alleles", []):
-            name = allele.get("alleleName") or ""
-            # Only active star alleles: the app searches star allele names.
-            if "*" in name and allele.get("activeInd", True):
-                gene_names.add(name)
-        # Log the number of star alleles found for each gene, 
-        # so the log shows progress and can be checked against PharmVar's website.
-        logger.info("PharmVar has %d star alleles for %s", len(gene_names), gene)
-        names.update(gene_names)
+            allele_name = allele.get("alleleName") or ""
+            is_star_allele = "*" in allele_name
+            is_active = allele.get("activeInd", True)
+            if is_star_allele and is_active:
+                gene_allele_names.add(allele_name)
+
+        # Log the count per gene, so the log shows progress and can be
+        # checked against PharmVar's website.
+        logger.info(
+            "PharmVar has %d star alleles for %s", len(gene_allele_names), gene_symbol
+        )
+        all_allele_names.update(gene_allele_names)
         time.sleep(pause)
-    return sorted(names)
+
+    return sorted(all_allele_names)
 
 
 def classify(result):
@@ -108,11 +126,20 @@ def classify(result):
         nothing to give (for example no drug information).
         "complete" if every source answered with data.
     """
+    # No result, or a temporary failure flagged by data_unification.
     if not result or result.get("Temporary_Failure"):
         return "retry"
-    reasons = [value for key, value in result.items() if key.endswith("Missing_Reason")]
-    if any(reasons):
+
+    # data_unification explains permanently missing data in fields ending
+    # "Missing_Reason". Any non-empty reason makes the result partial.
+    missing_reasons = [
+        reason
+        for field_name, reason in result.items()
+        if field_name.endswith("Missing_Reason")
+    ]
+    if any(missing_reasons):
         return "partial"
+
     return "complete"
 
 
@@ -137,8 +164,9 @@ def pharmvar_id_from(result):
     """
     allele_data = (result or {}).get("Allele_Data") or {}
     pharmvar_id = allele_data.get("PharmVar_ID") or ""
-    # When PharmVar fails, this field holds the error message instead of an ID.
-    return pharmvar_id if PHARMVAR_ID_PATTERN.match(pharmvar_id) else ""
+    if PHARMVAR_ID_PATTERN.match(pharmvar_id):
+        return pharmvar_id
+    return ""
 
 
 def already_stored(schema_version, database="default"):
@@ -157,11 +185,10 @@ def already_stored(schema_version, database="default"):
         Normalised names of alleles saved as complete or partial. Failed
         alleles are not included, so they are tried again.
     """
-    return set(
-        star_allele_result.objects.using(database)
-        .filter(schema_version=schema_version, status__in=["complete", "partial"])
-        .values_list("normalised_term", flat=True)
+    saved_results = star_allele_result.objects.using(database).filter(
+        schema_version=schema_version, status__in=FINAL_STATUSES
     )
+    return set(saved_results.values_list("normalised_term", flat=True))
 
 
 def build_alleles(names, schema_version, database="default", max_retries=2, pause=1.0):
@@ -200,49 +227,65 @@ def build_alleles(names, schema_version, database="default", max_retries=2, paus
     caught, so the build stops; results saved before the error are kept, and
     a rerun carries on from there.
     """
+    # Steps for each allele:
+    # 1. Skip it if it is already saved as complete or partial.
+    # 2. Look it up, retrying temporary failures up to max_retries times.
+    # 3. Save the answer with its status and PharmVar ID.
+    # 4. Count and log the outcome.
     counts = {"complete": 0, "partial": 0, "failed": 0, "skipped": 0}
-    done = already_stored(schema_version, database)
+    saved_names = already_stored(schema_version, database)
 
-    for name in names:
-        # Same normalisation as the search view, so a search finds the stored row.
-        normalised_term = name.strip().upper()
-        if normalised_term in done:
+    for allele_name in names:
+        # Step 1: same normalisation as the search page, so a search finds
+        # the saved row.
+        normalised_name = allele_name.strip().upper()
+        if normalised_name in saved_names:
             counts["skipped"] += 1
             continue
 
-        attempts = 0
+        # Step 2: look the allele up, retry while the failure is temporary.
+        retries_used = 0
         while True:
-            result = data_unification(name)
+            result = data_unification(allele_name)
             outcome = classify(result)
             time.sleep(pause)
-            if outcome != "retry" or attempts >= max_retries:
+            if outcome != "retry" or retries_used >= max_retries:
                 break
-            attempts += 1
+            retries_used += 1
             logger.info(
-                "Temporary failure for %s, retry %d of %d", name, attempts, max_retries
+                "Temporary failure for %s, retry %d of %d",
+                allele_name,
+                retries_used,
+                max_retries,
             )
 
+        # Step 3: save the answer. Still "retry" after all retries means failed.
         status = "failed" if outcome == "retry" else outcome
         star_allele_result.objects.using(database).update_or_create(
-            normalised_term=normalised_term,
+            normalised_term=normalised_name,
             schema_version=schema_version,
             defaults={
                 "search_return": result,
                 "status": status,
                 "pharmvar_id": pharmvar_id_from(result),
-                # A failed result must not be reused by search, so the app
-                # contacts the services again.
+                # Set at build time, read at search time: a failed result is
+                # marked not reusable, so a search never presents it as a
+                # valid answer.
                 "reusable": status != "failed",
-                # expires_at is still required by the model. A versioned file does not
-                # expire, so use a date far in the future until the field is removed.
+                # expires_at is still required by the model. A versioned file
+                # does not expire, so use a date far in the future until the
+                # field is removed.
                 "expires_at": timezone.now() + timedelta(days=365 * 100),
             },
         )
+
+        # Step 4: count and log. Failures are warnings, so they stand out.
         counts[status] += 1
         if status == "failed":
-            # A warning, so failures stand out in the log and can be filtered.
-            logger.warning("Stored %s as failed after %d retries", name, attempts)
+            logger.warning(
+                "Stored %s as failed after %d retries", allele_name, retries_used
+            )
         else:
-            logger.info("Stored %s as %s", name, status)
+            logger.info("Stored %s as %s", allele_name, status)
 
     return counts

@@ -3,8 +3,7 @@
 Covers pgx_starfinder/pgx_starfinder_app/build.py. No test calls a real service:
 data_unification is replaced by a fake.
 
-Written as a spike for the preloaded database feature. Tests developed
-using code written by Claude AI.
+Tests developed using code written by Claude AI.
 """
 
 import pytest
