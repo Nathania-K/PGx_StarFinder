@@ -7,12 +7,16 @@ Defines requirements for Django and logging.
 
 import os 
 from pathlib import Path
+from dotenv import load_dotenv
 
 #------------------------------------------------------------#
 # Define Base Directory.                                     #
 #------------------------------------------------------------#
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Load .env early so settings such as PGX_DATA_VERSION can read it.
+load_dotenv(BASE_DIR / ".env")
+
 
 #-------------------------------------------------------------#
 # Set Secret Key (dev).                                       #
@@ -67,11 +71,20 @@ TEMPLATES = [
 # Internal Configuration                                      #
 #-------------------------------------------------------------#
 
+# Versioned, read-only reference database built by the preload_database
+# command. PGX_DATA_VERSION chooses which built file is used.
+DATA_DIR = BASE_DIR / "data"
+PGX_DATA_VERSION = int(os.environ.get("PGX_DATA_VERSION", "1"))
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
-    }
+    },
+    "reference": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATA_DIR / f"pgx_v{PGX_DATA_VERSION}.sqlite3",
+    },
 }
 
 #-------------------------------------------------------------#
