@@ -17,6 +17,13 @@ urlpatterns = [
     # url: '/search/'
     # Processes POST requests from the home form. 
     path("search/", views.search, name="search"),
+    # Read-only search from the versioned reference database (#47):
+    # url: '/reference-search/'
+    # The home form posts here. The older live search above stays for the
+    # time being, so its tests keep passing. TeamFour to decide
+    # whether the app should ever search live: if not, it is removed; if so,
+    # its code is reused as a fallback for genes not in the version (#47).
+    path("reference-search/", views.reference_search, name="reference_search"),
 
     # Link page:
     # url: '/links/'
