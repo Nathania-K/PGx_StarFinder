@@ -120,9 +120,11 @@ def current_commit():
     except (OSError, subprocess.CalledProcessError) as error:
         # OSError: git is not installed. CalledProcessError: git failed,
         # for example because this folder is not a git repository.
+        logger.error("Refused to build: could not read the git commit: %s", error)
         raise CommandError(f"Could not read the git commit: {error}") from error
 
     if uncommitted_changes:
+        logger.error("Refused to build: the code has uncommitted changes")
         raise CommandError(
             "Commit your changes before building, so the recorded commit "
             "matches the code that built the file."
@@ -243,6 +245,11 @@ class Command(BaseCommand):
             )
         ]
         if genes_without_alleles:
+            logger.error(
+                "Refused to build version %s: no star alleles for %s",
+                version_number,
+                " ".join(genes_without_alleles),
+            )
             raise CommandError(
                 "PharmVar returned no star alleles for "
                 f"{' '.join(genes_without_alleles)}. Check the gene symbols; "
@@ -272,16 +279,29 @@ class Command(BaseCommand):
                 code_commit=commit_hash,
             )
         elif version_record.finished:
+            logger.error("Refused to build version %s: it is finished", version_number)
             raise CommandError(
                 f"Version {version_number} is finished and cannot be changed. "
                 "Build a new version instead."
             )
         elif version_record.genes != genes_as_text:
+            logger.error(
+                "Refused to build version %s: started for %s, not %s",
+                version_number,
+                version_record.genes,
+                genes_as_text,
+            )
             raise CommandError(
                 f"Version {version_number} was started for "
                 f"{version_record.genes}, not {genes_as_text}."
             )
         elif version_record.code_commit != commit_hash:
+            logger.error(
+                "Refused to build version %s: started with commit %s, not %s",
+                version_number,
+                version_record.code_commit,
+                commit_hash,
+            )
             raise CommandError(
                 f"Version {version_number} was started with commit "
                 f"{version_record.code_commit}. Finish it with that code, "
