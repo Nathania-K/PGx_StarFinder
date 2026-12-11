@@ -49,11 +49,16 @@ def allele_names(genes, pause=0.5):
             logger.warning("PharmVar has no gene %s, so it is skipped", gene)
             continue
         response.raise_for_status()
+        gene_names = set()
         for allele in response.json().get("alleles", []):
             name = allele.get("alleleName") or ""
             # Only active star alleles: the app searches star allele names.
             if "*" in name and allele.get("activeInd", True):
-                names.add(name)
+                gene_names.add(name)
+        # Log the number of star alleles found for each gene, 
+        # so the log shows progress and can be checked against PharmVar's website.
+        logger.info("PharmVar has %d star alleles for %s", len(gene_names), gene)
+        names.update(gene_names)
         time.sleep(pause)
     return sorted(names)
 
@@ -147,6 +152,10 @@ def build_alleles(names, schema_version, database="default", max_retries=2, paus
             },
         )
         counts[status] += 1
-        logger.info("Stored %s as %s", name, status)
+        if status == "failed":
+            # A warning, so failures stand out in the log and can be filtered.
+            logger.warning("Stored %s as failed after %d retries", name, attempts)
+        else:
+            logger.info("Stored %s as %s", name, status)
 
     return counts

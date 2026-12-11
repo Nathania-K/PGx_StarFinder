@@ -60,6 +60,7 @@ Module developed using code written by Claude AI.
 
 import logging
 import subprocess
+import time
 
 from django.conf import settings
 from django.core.management import call_command
@@ -259,11 +260,14 @@ class Command(BaseCommand):
         # started before with the same genes and code and is not finished,
         # so carry on: alleles already stored will be skipped.
         logger.info(
-            "Building version %s for %s into %s",
+            "Building version %s for %s into %s with code commit %s",
             version_number,
             genes_as_text,
             version_file_path,
+            commit_hash,
         )
+        # Time the build, so the log shows how long a gene set takes.
+        build_start_time = time.monotonic()
         self.stdout.write(
             f"Building version {version_number} for {genes_as_text} "
             f"into {version_file_path}"
@@ -297,12 +301,15 @@ class Command(BaseCommand):
         version_record.finished = not any_failed
         version_record.save(using=REFERENCE_DATABASE)
 
+        elapsed_minutes = (time.monotonic() - build_start_time) / 60
         logger.info(
-            "Version %s: %s alleles stored, finished=%s, counts this run %s",
+            "Version %s: %s alleles stored, finished=%s, counts this run %s, "
+            "took %.1f minutes",
             version_number,
             version_record.result_count,
             version_record.finished,
             counts_this_run,
+            elapsed_minutes,
         )
 
         # Show the result in the terminal for whoever ran the command (the
