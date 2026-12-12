@@ -257,6 +257,7 @@ def complete_result():
                     "Protein_Consequences": "Test consequence",
                     "GnomAD_Frequency": "0.10",
                     "MANE_Select_Transcript": "NM_TEST",
+                    "VV_Note": None,
                 }
             ],
             "Academic_Findings": "Test academic finding",
