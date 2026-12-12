@@ -47,129 +47,152 @@
                 <tr><th>HGNC ID</th><td>{{ allele.HGNC_ID|default:result.VV_Missing_Reason|default:"Not available" }}</td></tr>
             </table>
 
-            <h3>Variant Information</h3>
-            {% if allele.Variants %}
-            <table>
-                <tr>
-                    <th>Variant HGVS</th>
-                    <th>rsID</th>
-                    <th>Protein Consequence</th>
-                    <th>gnomAD Frequency</th>
-                    <th>MANE Select Transcript</th>
-                </tr>
-                {% for variant in allele.Variants %}
-                <tr>
-                    <td>{{ variant.Variant_HGVS|default:result.PharmVar_Missing_Reason }}</td>
-                    <td>  
-                        {% if variant.rsID_Link %}
-                        <a href="{{ variant.rsID_Link }}" target="_blank" rel="noopener">{{ variant.rsID }}</a>
-                        {% else %}
-                            {{ variant.rsID|default:"Not available" }}
-                        {% endif %}
-                    </td>
-                    <td>{{ variant.Protein_Consequences|default:result.VV_Missing_Reason|default:"Not available" }}</td>
-                    <td>{{ variant.GnomAD_Frequency|default:"Not available" }}</td>
-                    <td>{{ variant.MANE_Select_Transcript|default:variant.VV_Note|default:result.VV_Missing_Reason|default:"Not available" }}</td>
-                </tr>
-                {% endfor %}
-            </table>
-            {% else %}
-            <p>None recorded</p>
-            {% endif %}
+            <details class="collapsible-table" open>
+                <summary>Variant Information</summary>
+                {% if allele.Variants %}
+                <table class="variant-information-table">
+                    <tr>
+                        <th>Variant HGVS</th>
+                        <th>rsID</th>
+                        <th>Protein Consequence</th>
+                        <th>gnomAD Frequency</th>
+                        <th>MANE Select Transcript</th>
+                    </tr>
+                    {% for variant in allele.Variants %}
+                    <tr>
+                        <td>{{ variant.Variant_HGVS|default:result.PharmVar_Missing_Reason }}</td>
+                        <td>  
+                            {% if variant.rsID_Link %}
+                            <a href="{{ variant.rsID_Link }}" target="_blank" rel="noopener">{{ variant.rsID }}</a>
+                            {% else %}
+                                {{ variant.rsID|default:"Not available" }}
+                            {% endif %}
+                        </td>
+                        <td>{{ variant.Protein_Consequences|default:result.VV_Missing_Reason|default:"Not available" }}</td>
+                        <td>{{ variant.GnomAD_Frequency|default:"Not available" }}</td>
+                        <td>{{ variant.MANE_Select_Transcript|default:variant.VV_Note|default:result.VV_Missing_Reason|default:"Not available" }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                {% else %}
+                <p>None recorded</p>
+                {% endif %}
+            </details>
 
-            <h3>Academic Findings (CPIC)</h3>
-            <table>
-                <tr><th>Academic Findings</th><td>{{ allele.Academic_Findings|default:result.CPIC_Missing_Reason }}</td></tr>
-                <tr>
-                    <th>Citation Link(s)</th>
-                    <td>
-                        {% for link in allele.Citation_Link %}
-                            <a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a><br>
-                        {% empty %}
-                            None recorded
-                        {% endfor %}
-                    </td>
-                </tr>
-            </table>
+            <details class="collapsible-table" open>
+                <summary>Academic Findings (CPIC)</summary>
+                <table>
+                    <tr><th>Academic Findings</th><td>{{ allele.Academic_Findings|default:result.CPIC_Missing_Reason }}</td></tr>
+                    <tr>
+                        <th>Citation Link(s)</th>
+                        <td>
+                            {% for link in allele.Citation_Link %}
+                                <a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a><br>
+                            {% empty %}
+                                None recorded
+                            {% endfor %}
+                        </td>
+                    </tr>
+                </table>
+            </details>
         </section>
 
         <!-- ========================================================================== -->
         <!-- Display of information for Drug Information                                -->
         <!-- ========================================================================== -->
-        <section class="results">
+        <section class="results drug-information">
             <h2>Drug Information:</h2>
 
             {% if result.ClinPGx_Missing_Reason %}
             <p>{{ result.Drug_Data }}</p>
+
             {% else %}
             {% for drug in result.Drug_Data %}
-            <h3>{{ drug.Drug|default:"Unnamed drug" }}</h3>
 
-            <table>
-                <tr>
-                    <th>Related Disease(s)</th>
-                    <th>Level of Evidence</th>
-                    <th>Allele Effect</th>
-                    <th>Type of Evidence</th>
-                </tr>
-                {% for annotation in drug.Annotations %}
-                <tr>
-                    <td>{{ annotation.Related_Disease|default:"None recorded" }}</td>
-                    <td>{{ annotation.Level|default:"None recorded" }}</td>
-                    <td>{{ annotation.Allele_Effect|default:"None recorded" }}</td>
-                    <td>{{ annotation.Type_of_Evidence|default:"None recorded" }}</td>
-                </tr>
-                {% endfor %}
-            </table>
+            <details class="collapsible-table">
+                <summary>{{ drug.Drug|default:"Unnamed drug" }}</summary>
 
-            <!-- ========================================================================== -->
-            <!-- Display of information for Drug Guideline(s)                               -->
-            <!-- ========================================================================== -->
-            {% if drug.Guideline_Details %}
-            <table class="guideline-table">
-                <colgroup>
-                    <col class="guideline-title-column">
-                    <col class="guideline-source-column">
-                    <col class="guideline-summary-column">
-                    <col class="guideline-citation-column">
-                </colgroup>
+                <table class="drug-annotations-table">
+                    <colgroup>
+                        <col class="guideline-title-column">
+                        <col class="guideline-source-column">
+                        <col class="guideline-summary-column">
+                        <col class="guideline-citation-column">
+                    </colgroup>
 
-                <tr>
-                    <th>Guideline Title</th>
-                    <th>Guideline Source</th>
-                    <th>Guideline Summary</th>
-                    <th>Guideline Citation Link(s)</th>
-                </tr>
+                    <tr>
+                        <th>Related Disease(s)</th>
+                        <th>Level of Evidence</th>
+                        <th>Allele Effect</th>
+                        <th>Type of Evidence</th>
+                    </tr>
+                    {% for annotation in drug.Annotations %}
+                    <tr>
+                        <td>{{ annotation.Related_Disease|default:"None recorded" }}</td>
+                        <td>{{ annotation.Level|default:"None recorded" }}</td>
+                        <td>{{ annotation.Allele_Effect|default:"None recorded" }}</td>
+                        <td>{{ annotation.Type_of_Evidence|default:"None recorded" }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
 
-                {% for guideline in drug.Guideline_Details %}
-                <tr>
-                    <td>{{ guideline.Title|default:"None recorded" }}</td>
-                    <td>{{ guideline.Source|default:"None recorded" }}</td>
-                    <td>{{ guideline.Summary|default:"None recorded" }}</td>
-                    <td class="guideline-citations">
-                        {% for link in guideline.Citation_Link %}
-                            <a href="{{ link }}"
-                            target="_blank"
-                            rel="noopener noreferrer">
-                            {{ link }}
-                            </a>
+                <!-- ========================================================================== -->
+                <!-- Display of information for Drug Guideline(s)                               -->
+                <!-- ========================================================================== -->
+                {% if drug.Guideline_Details %}
+                <table class="guideline-table">
+                    <colgroup>
+                        <col class="guideline-title-column">
+                        <col class="guideline-source-column">
+                        <col class="guideline-summary-column">
+                        <col class="guideline-citation-column">
+                    </colgroup>
 
-                        {% empty %}
-                            None recorded
-                        {% endfor %}
-                    </td>
-                </tr>
+                    <tr>
+                        <th>Guideline Title</th>
+                        <th>Guideline Source</th>
+                        <th>Guideline Summary</th>
+                        <th>Guideline Citation Link(s)</th>
+                    </tr>
 
-                {% endfor %}
-            </table>
+                    {% for guideline in drug.Guideline_Details %}
+                    <tr>
+                        <td>{{ guideline.Title|default:"None recorded" }}</td>
+                        <td>{{ guideline.Source|default:"None recorded" }}</td>
+                        <td>{{ guideline.Summary|default:"None recorded" }}</td>
+                        <td class="guideline-citations">
+                            {% for link in guideline.Citation_Link %}
+                                <a href="{{ link }}"
+                                target="_blank"
+                                rel="noopener noreferrer">
+                                {{ link }}
+                                </a>
 
-            {% endif %}
+                            {% empty %}
+                                None recorded
+                            {% endfor %}
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </table>
+                {% else %}
+                <p class="no-guideline-data">
+                    No guidelines recorded for this drug.
+                </p>
+                {% endif %}
+            </details>
+
             {% empty %}
             <p>None recorded</p>
             {% endfor %}
+
             {% endif %}
+
         </section>
+
     {% endwith %}
+    
     {% endif %}
 
 {% endblock %}

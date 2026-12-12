@@ -8,6 +8,7 @@ pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/.
 import pytest
 from django.urls import reverse
 from django.test import Client
+from django.template.loader import render_to_string
 from unittest.mock import patch, Mock
 
 from pgx_starfinder.pgx_starfinder_app.models import(
@@ -225,3 +226,142 @@ def test_fail_return_stored(mock_data_unification):
     assert saved_search.result == saved_result
     assert saved_search.served_from_database is False
 
+# ------------------------------------------------------------------
+# Results.html rendering tests 
+# ------------------------------------------------------------------
+
+@pytest.fixture
+def complete_result():
+    """
+    Realistic test data in the nested structure expected by result.html.
+    Allows individual test functions to safely edit in tests.
+    """
+    return {
+        "Valid": True,
+        "Temporary_Failure": False,
+        "PharmVar_Missing_Reason": None,
+        "VV_Missing_Reason": None,
+        "CPIC_Missing_Reason": None,
+        "ClinPGx_Missing_Reason": None,
+        "Allele_Data": {
+            "Allele": "CYP2C19*17",
+            "Type": "Increased function",
+            "PharmVar_ID": "PVTEST",
+            "Allele_Description": "Test allele description",
+            "HGNC_ID": "HGNC:2621",
+            "Variants": [
+                {
+                    "Variant_HGVS": "NC_000010.11:g.94761900C>T",
+                    "rsID": "rs12248560",
+                    "rsID_Link": "https://example.com/rs12248560",
+                    "Protein_Consequences": "Test consequence",
+                    "GnomAD_Frequency": "0.10",
+                    "MANE_Select_Transcript": "NM_TEST",
+                }
+            ],
+            "Academic_Findings": "Test academic finding",
+            "Citation_Link": ["https://example.com/citation"],
+        },
+        "Drug_Data": [
+            {
+                "Drug": "Test Drug",
+                "Annotations": [
+                    {
+                        "Related_Disease": "Test disease",
+                        "Level": "1A",
+                        "Allele_Effect": "Test effect",
+                        "Type_of_Evidence": "Efficacy",
+                    }
+                ],
+                "Guideline_Details": [
+                    {
+                        "Title": "Test Guideline",
+                        "Source": "CPIC",
+                        "Summary": "Test guideline summary",
+                        "Citation_Link": ["https://example.com/guideline"],
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def render_results(result):
+    """
+    Helper to render appropriate test result.html above. 
+    Prevents need to call search view, real API calls or database creation.
+    """
+    return render_to_string(
+        "pgx_starfinder/results.html",
+        {
+            "search_term": "CYP2C19*17",
+            "result": result,
+        },
+    )
+
+def test_complete_result_renders(complete_result):
+    """
+    Test values from important four sections renders in a complete result.
+    """
+    
+    html = render_results(complete_result)
+
+    #Confirms search/allele information renders.
+    assert "CYP2C19*17" in html
+    #Confirms variant information renders.
+    assert "rs12248560" in html
+    #Confirms drug information renders.
+    assert "Test Drug" in html
+    #Confirms guideline information renders.
+    assert "Test Guideline" in html
+
+def test_empty_drug_data_displays_none(complete_result):
+    """
+    Tests if the "None recorded" fallback returned in when no drug data avaliable.
+    """
+
+    complete_result["Drug_Data"] = []
+
+    html = render_results(complete_result)
+
+    #Tests correct message displayed when no drug data avaliable.
+    assert "<p>None recorded</p>" in html
+    #Tests drug annotations table does not display.
+    assert 'class="drug-annotations-table"' not in html
+
+def test_drug_without_guidelines_hides_guideline_table(complete_result):
+    """
+    Tests to see correct rendering of result with no guideline data.
+    """
+
+    # Removes guideline details from the first test drug.
+    complete_result["Drug_Data"][0]["Guideline_Details"] = []
+
+    html = render_results(complete_result)
+
+    #Test drug still displays.
+    assert "Test Drug" in html
+    #Test drug annotation table still renders.
+    assert 'class="drug-annotations-table"' in html
+    #Tests that appropriate message displays when no guidelines avaliable.
+    assert "No guidelines recorded for this drug." in html
+    #Tests Guideline table does not display.
+    assert 'class="guideline-table"' not in html
+    #Tests Guideline column headings do not display.
+    assert "Guideline Title" not in html
+
+def test_results_include_collapsible_sections(complete_result):
+    """
+    Tests that a complete result renders all collapsable sections.
+    """
+
+    html = render_results(complete_result)
+
+    #Tests Variant Information collapsable is present.
+    assert "<summary>Variant Information</summary>" in html
+    #Tests Academic Findnings collapsable is present.
+    assert "<summary>Academic Findings (CPIC)</summary>" in html
+    #Tests Test Drug ("Drug Information") collapsable is present.
+    assert "<summary>Test Drug</summary>" in html
+    #Counts the number of collapsible tables are 3.
+    assert html.count('class="collapsible-table"') == 3
