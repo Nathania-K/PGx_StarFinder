@@ -47,6 +47,7 @@
                 <tr><th>HGNC ID</th><td>{{ allele.HGNC_ID|default:result.VV_Missing_Reason|default:"Not available" }}</td></tr>
             </table>
 
+            <!-- Codex assisted -->
             <details class="collapsible-table" open>
                 <summary>Variant Information</summary>
                 {% if allele.Variants %}
@@ -79,6 +80,7 @@
                 {% endif %}
             </details>
 
+            <!-- Codex assisted -->
             <details class="collapsible-table" open>
                 <summary>Academic Findings (CPIC)</summary>
                 <table>
@@ -108,7 +110,8 @@
 
             {% else %}
             {% for drug in result.Drug_Data %}
-
+            
+            <!-- Codex assisted -->
             <details class="collapsible-table">
                 <summary>{{ drug.Drug|default:"Unnamed drug" }}</summary>
 
