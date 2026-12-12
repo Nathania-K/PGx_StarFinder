@@ -235,6 +235,7 @@ def complete_result():
     """
     Realistic test data in the nested structure expected by result.html.
     Allows individual test functions to safely edit in tests.
+    (Codex assisted).
     """
     return {
         "Valid": True,
@@ -291,6 +292,7 @@ def render_results(result):
     """
     Helper to render appropriate test result.html above. 
     Prevents need to call search view, real API calls or database creation.
+    (Codex assisted).
     """
     return render_to_string(
         "pgx_starfinder/results.html",
