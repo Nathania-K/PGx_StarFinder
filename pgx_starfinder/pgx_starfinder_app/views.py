@@ -167,7 +167,8 @@ def search(request: HttpRequest) -> HttpResponse:
 
 # Label of the versioned reference database in settings.DATABASES
 # (the data/pgx_vN.sqlite3 file built by preload_database).
-REFERENCE_DATABASE = "reference"
+# Defined once in settings.py
+REFERENCE_DATABASE = settings.PGX_REFERENCE_DATABASE
 
 
 def reference_search(request: HttpRequest) -> HttpResponse:

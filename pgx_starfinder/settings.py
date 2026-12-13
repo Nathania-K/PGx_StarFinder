@@ -75,13 +75,16 @@ TEMPLATES = [
 # command. PGX_DATA_VERSION chooses which built file is used.
 DATA_DIR = BASE_DIR / "data"
 PGX_DATA_VERSION = int(os.environ.get("PGX_DATA_VERSION", "1"))
+# Label of the versioned database. Other files read it from here, so it is
+# written once (see views.py and preload_database.py).
+PGX_REFERENCE_DATABASE = "reference"
 
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
     },
-    "reference": {
+    PGX_REFERENCE_DATABASE: {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": DATA_DIR / f"pgx_v{PGX_DATA_VERSION}.sqlite3",
     },

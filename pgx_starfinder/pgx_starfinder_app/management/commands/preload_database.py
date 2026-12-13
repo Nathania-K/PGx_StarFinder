@@ -76,7 +76,7 @@ from ...models import data_version, star_allele_result
 from ...views import CURRENT_SCHEMA_VERSION
 
 # Name of the versioned database in settings.DATABASES.
-REFERENCE_DATABASE = "reference"
+REFERENCE_DATABASE = settings.PGX_REFERENCE_DATABASE
 
 # Builds are logged as well as printed, so the log keeps a record of every
 # run (version, genes, outcome) after the terminal is closed.
