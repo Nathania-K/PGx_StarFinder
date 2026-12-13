@@ -270,12 +270,21 @@ def reference_search(request: HttpRequest) -> HttpResponse:
         served_from_database=True,
     )
 
-    # Step 4: look the allele up in the version file.
-    stored_result = (
-        star_allele_result.objects.using(REFERENCE_DATABASE)
-        .filter(normalised_term=normalised_term)
-        .first()
+    # Step 4: look the allele up in the version file, by PharmVar ID
+    # (e.g. PV03110) or by star allele name (e.g. CYP2C19*2).
+    # The ID check matches is_PV in pgx_api.py.
+    is_PV = (
+        normalised_term.startswith("PV")
+        and len(normalised_term) > 2
+        and normalised_term[2:].isdigit()
     )
+    reference_results = star_allele_result.objects.using(REFERENCE_DATABASE)
+    if is_PV:
+        stored_result = reference_results.filter(pharmvar_id=normalised_term).first()
+    else:
+        stored_result = reference_results.filter(
+            normalised_term=normalised_term
+        ).first()
 
     # A search that finds nothing is a normal answer, not an error, so these
     # pages return status 200. (A 404 makes Django log "Not Found" for the
@@ -288,7 +297,15 @@ def reference_search(request: HttpRequest) -> HttpResponse:
         searched_gene = normalised_term.split("*")[0]
         genes_in_version = version_record.genes.split()
 
-        if searched_gene in genes_in_version:
+        if is_PV:
+            # Cannot know what gene a PharmVar ID belongs
+            # to, so we can't give a gene-specific message.
+            # Say which genes this version covers instead.
+            not_found_message = (
+                f"PharmVar ID {search_term} is not in data version "
+                f"{version_record.version}, which covers {version_record.genes}."
+            )
+        elif searched_gene in genes_in_version:
             # The gene is built, but PharmVar has no current allele by that
             # name (a typo, or a retired allele).
             not_found_message = (
