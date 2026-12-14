@@ -1,3 +1,9 @@
+"""
+Queries VariantValidator (through TerraCipher SHAIP) to standardise HGVS variants: logs in,
+sends all variants in one request, and returns each variant's GRCh38 HGVS, MANE Select
+transcript and HGNC ID. API function related code based on code from previous GTAC python 
+course practice (Siqi). Token related code based on SHAIP API documentation and examples.
+"""
 import os
 import json
 import base64

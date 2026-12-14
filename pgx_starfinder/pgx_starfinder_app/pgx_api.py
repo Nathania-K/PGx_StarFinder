@@ -1,3 +1,9 @@
+"""
+Queries PharmVar, CPIC, ClinPGx and HGNC for a star allele and combines the results
+with data_unification(). A failed call returns Valid=False with a Reason, never an exception. 
+API function related code based on code from previous GTAC python 
+course practice (Siqi) and website API documentation.
+"""
 import html
 import logging
 import os
@@ -35,13 +41,14 @@ clinpgx_url = "https://api.clinpgx.org/v1"
 # PubMed link prefix for citations.
 pubmed_url = "https://pubmed.ncbi.nlm.nih.gov/"
 
-#HGNC API base URL for gene symbol to HGNC ID conversion.
+# HGNC API base URL for gene symbol to HGNC ID conversion.
 hgnc_url = "https://rest.genenames.org/fetch/symbol"
 
 def hgnc_id_for_gene(gene_symbol):
     """
     Looks up a gene's HGNC ID (e.g. CYP2D6 -> HGNC:2625).
-    Returns (hgnc_id, temporary_failure): temporary_failure is True if HGNC couldn't be reached,
+    Returns (hgnc_id, temporary_failure): temporary_failure is 
+    True if HGNC couldn't be reached,
     so the result isn't stored and the next search tries again.
     """
     try:

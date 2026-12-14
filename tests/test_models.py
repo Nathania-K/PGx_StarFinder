@@ -1,3 +1,7 @@
+"""
+Tests for the models in pgx_starfinder/pgx_starfinder_app/models.py: their string form
+and what happens to searches when a result is deleted.
+"""
 import pytest
 from pgx_starfinder.pgx_starfinder_app.models import(
     star_allele_search, star_allele_result,
