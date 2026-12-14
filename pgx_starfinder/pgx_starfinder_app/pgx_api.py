@@ -140,6 +140,13 @@ def pharmvar_api(star_allele):
 
                 result["Variants"].append(var_info)
 
+        # PharmVar can return variants in a different order on different calls, so sort them by
+        # genomic position.
+        result["Variants"].sort(
+            key=lambda v: int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf")
+        )
+        variant_list = [v["Variant_HGVS"] for v in result["Variants"]]
+        
         # Check the GRCh38 variants with VariantValidator (one request for all of them)
         # to add the gene's HGNC ID and each variant's MANE Select transcript.
         result["HGNC_ID"] = None

@@ -1,3 +1,4 @@
+import copy
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -279,6 +280,25 @@ def test_pharmvar_vv_down_sets_reason_and_temporary(mock_pgx_apis, mock_vv_api, 
     assert result["VV_Temporary"] is True
     assert result["Allele_Description"] == "+2 variant(s) with no MANE Select transcript, see variants table"
 
+
+def test_pharmvar_variant_order_does_not_change_description(mock_pgx_apis, mock_vv_api, monkeypatch):
+    """
+    Tests that the order of variants in the PharmVar record does not change the Allele_Description.
+    CYP2C19*17 has two variants, one promoter and one coding. The promoter variant is listed first
+    in the mock data, but if the coding variant were listed first, the description should still
+    be the same.
+    """
+    # Reverse the order of variants in a copy, so PHARMVAR_MOCKS stays unchanged for other tests.
+    reversed_mock = copy.deepcopy(PHARMVAR_MOCKS["CYP2C19*17"])
+    reversed_mock[0]["variants"].reverse()
+    monkeypatch.setitem(MOCKS, "pharmvar_allele", reversed_mock)
+
+    result = pharmvar_api("CYP2C19*17")
+
+    assert result["Valid"] is True
+    assert result["Allele_Description"] == (
+        "NM_000769.4:c.[991A>G] (+1 variant(s) with no MANE Select transcript, see variants table)"
+    )
 
 # Tests for vv_api()
 
