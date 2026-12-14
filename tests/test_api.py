@@ -8,7 +8,7 @@ import requests
 
 from pgx_starfinder.pgx_starfinder_app.errors import handle_http_error
 from pgx_starfinder.pgx_starfinder_app.pgx_api import clinpgx_api, cpic_api, data_unification, pharmvar_api
-from pgx_starfinder.pgx_starfinder_app.vv_api import vv_api
+from pgx_starfinder.pgx_starfinder_app.vv_api import refresh_id_token, vv_api
 
 
 MOCK_DIR = Path(__file__).parent / "mock_data"
@@ -383,6 +383,28 @@ def test_vv_network_failure_is_temporary(mock_vv_api):
     assert result["Temporary"] is True
 
 
+def test_vv_login_failure_is_temporary(mock_vv_api):
+    """
+    Tests that when VariantValidator login fails, every variant gets Valid=False
+    and is marked temporary, so the result is not stored.
+    """
+    variant = submitted_variant("vv_intergenic")
+
+    with patch(f"{API_vv}.requests.get", side_effect=requests.ConnectionError("login down")):
+        result = vv_api([variant])[variant]
+
+    assert result["Valid"] is False
+    assert result["Temporary"] is True
+
+def test_refresh_id_token():
+    """
+    Tests that the refresh_id_token() function returns the new ID token from the refresh response.
+    """
+    with patch(f"{API_vv}.requests.get", return_value=FakeResponse({"userIDToken": "new-id-token"})):
+        token = refresh_id_token("fake-refresh-token", "fake-session")
+
+    assert token == "new-id-token"
+
 # Tests for errors.handle_http_error()
 
 def make_http_error(status_code):
@@ -419,6 +441,16 @@ def test_http_error_500_is_temporary():
     assert result["Valid"] is False
     assert result["Temporary"] is True
 
+
+def test_http_error_404_not_in_url_is_temporary():
+    """
+    Tests that a 404 from an API where the searched item is not in the URL (CPIC,
+    VariantValidator) is temporary, because it means the API itself failed.
+    """
+    result = handle_http_error(make_http_error(404), api_name="CPIC", item_in_url=False)
+
+    assert result["Valid"] is False
+    assert result["Temporary"] is True
 
 # Tests for data_unification()
 
