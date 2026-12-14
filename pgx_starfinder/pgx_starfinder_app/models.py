@@ -12,6 +12,20 @@ class star_allele_result(models.Model):
     # this field will be used to indicate whether the result is reusable.
     reusable = models.BooleanField(default=True)
 
+    # status and pharmvar_id added for the versioned database, using code written by Claude AI.
+    # Outcome of the build for this allele. "complete": every source answered.
+    # "partial": a source permanently had nothing to give. "failed": a temporary
+    # failure was still unresolved when the build finished.
+    STATUS_CHOICES = [
+        ("complete", "Complete"),
+        ("partial", "Partial"),
+        ("failed", "Failed"),
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="complete")
+
+    # PharmVar's stable identifier for this allele definition, e.g. PV00614.
+    pharmvar_id = models.CharField(max_length=20, blank=True, default="", db_index=True)
+
     fetched_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(db_index=True)
 
@@ -53,3 +67,21 @@ class star_allele_search(models.Model):
     def __str__(self):
         """return human-readable description of the cached result"""
         return f"{self.submitted_term} ({self.searched_at})"
+
+
+class data_version(models.Model):
+    """One row per versioned database file: what it was built from and when.
+    Model developed using code written by Claude AI"""
+
+    version = models.PositiveIntegerField(unique=True)
+    built_at = models.DateTimeField(auto_now_add=True)
+    code_commit = models.CharField(max_length=40, blank=True)
+    genes = models.CharField(max_length=200)
+    schema_version = models.CharField(max_length=20)
+    pharmvar_release = models.CharField(max_length=40, blank=True)
+    result_count = models.PositiveIntegerField(default=0)
+    finished = models.BooleanField(default=False)
+
+    def __str__(self):
+        """return human-readable description of the version"""
+        return f"Version {self.version} ({self.genes})"

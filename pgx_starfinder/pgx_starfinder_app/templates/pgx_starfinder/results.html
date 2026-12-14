@@ -10,6 +10,9 @@
         <h1>Search Results</h1>
 
         <h2>Search term: {{ search_term }}</h2>
+        {% if data_version %}
+        <p>Answered from data version {{ data_version.version }} ({{ data_version.genes }}), built {{ data_version.built_at|date:"j M Y" }}.</p>
+        {% endif %}
 
         <a class="button-link" href="{% url 'home' %}">
             🔙 Search for another star allele
