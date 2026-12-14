@@ -348,7 +348,7 @@ def test_drug_without_guidelines_hides_guideline_table(complete_result):
     assert "Test Drug" in html
     #Tests drug annotation table still renders.
     assert 'class="drug-annotations-table shared-column-layout"' in html
-    #Tests that appropriate message displays when no guidelines avaliable.
+    #Tests that appropriate message displays when no guidelines available.
     assert "No guidelines recorded for this drug." in html
     #Tests Guideline table does not display.
     assert "guideline-table" not in html
@@ -364,7 +364,7 @@ def test_results_include_collapsible_sections(complete_result):
 
     #Tests Variant Information collapsible is present.
     assert "<summary>Variant Information</summary>" in html
-    #Tests Academic Findnings collapsible is present.
+    #Tests Academic Findings collapsible is present.
     assert "<summary>Academic Findings (CPIC)</summary>" in html
     #Tests Test Drug ("Drug Information") collapsible is present.
     assert "<summary>Test Drug</summary>" in html
