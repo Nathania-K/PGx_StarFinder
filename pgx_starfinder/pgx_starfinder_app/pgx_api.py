@@ -98,7 +98,7 @@ def pharmvar_api(star_allele):
 
     try:
         # Send the request to PharmVar.
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=headers, timeout=120)
         response.raise_for_status()
         data = response.json()
 
