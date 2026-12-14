@@ -110,17 +110,17 @@
 
             {% else %}
             {% for drug in result.Drug_Data %}
-            
+
             <!-- Codex assisted -->
             <details class="collapsible-table">
                 <summary>{{ drug.Drug|default:"Unnamed drug" }}</summary>
 
-                <table class="drug-annotations-table">
+                <table class="drug-annotations-table shared-column-layout">
                     <colgroup>
-                        <col class="guideline-title-column">
-                        <col class="guideline-source-column">
-                        <col class="guideline-summary-column">
-                        <col class="guideline-citation-column">
+                        <col>
+                        <col>
+                        <col>
+                        <col>
                     </colgroup>
 
                     <tr>
@@ -143,12 +143,12 @@
                 <!-- Display of information for Drug Guideline(s)                               -->
                 <!-- ========================================================================== -->
                 {% if drug.Guideline_Details %}
-                <table class="guideline-table">
+                <table class="guideline-table shared-column-layout">
                     <colgroup>
-                        <col class="guideline-title-column">
-                        <col class="guideline-source-column">
-                        <col class="guideline-summary-column">
-                        <col class="guideline-citation-column">
+                        <col>
+                        <col>
+                        <col>
+                        <col>
                     </colgroup>
 
                     <tr>

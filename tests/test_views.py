@@ -310,7 +310,7 @@ def test_complete_result_renders(complete_result):
     html = render_results(complete_result)
 
     #Confirms search/allele information renders.
-    assert "CYP2C19*17" in html
+    assert "HGNC:2621" in html
     #Confirms variant information renders.
     assert "rs12248560" in html
     #Confirms drug information renders.
@@ -320,17 +320,19 @@ def test_complete_result_renders(complete_result):
 
 def test_empty_drug_data_displays_none(complete_result):
     """
-    Tests if the "None recorded" fallback returned in when no drug data avaliable.
+    Tests if the "None recorded" fallback returned in when no drug data available.
     """
 
     complete_result["Drug_Data"] = []
 
     html = render_results(complete_result)
 
-    #Tests correct message displayed when no drug data avaliable.
+    #Tests correct message displayed when no drug data available.
     assert "<p>None recorded</p>" in html
     #Tests drug annotations table does not display.
-    assert 'class="drug-annotations-table"' not in html
+    assert "drug-annotations-table" not in html
+    #Tests guideline table does not display.
+    assert "guideline-table" not in html
 
 def test_drug_without_guidelines_hides_guideline_table(complete_result):
     """
@@ -342,29 +344,30 @@ def test_drug_without_guidelines_hides_guideline_table(complete_result):
 
     html = render_results(complete_result)
 
-    #Test drug still displays.
+    #Tests drug still displays.
     assert "Test Drug" in html
-    #Test drug annotation table still renders.
-    assert 'class="drug-annotations-table"' in html
+    #Tests drug annotation table still renders.
+    assert 'class="drug-annotations-table shared-column-layout"' in html
     #Tests that appropriate message displays when no guidelines avaliable.
     assert "No guidelines recorded for this drug." in html
     #Tests Guideline table does not display.
-    assert 'class="guideline-table"' not in html
+    assert "guideline-table" not in html
     #Tests Guideline column headings do not display.
     assert "Guideline Title" not in html
 
 def test_results_include_collapsible_sections(complete_result):
     """
-    Tests that a complete result renders all collapsable sections.
+    Tests that a complete result renders all collapsible sections.
     """
 
     html = render_results(complete_result)
 
-    #Tests Variant Information collapsable is present.
+    #Tests Variant Information collapsible is present.
     assert "<summary>Variant Information</summary>" in html
-    #Tests Academic Findnings collapsable is present.
+    #Tests Academic Findnings collapsible is present.
     assert "<summary>Academic Findings (CPIC)</summary>" in html
-    #Tests Test Drug ("Drug Information") collapsable is present.
+    #Tests Test Drug ("Drug Information") collapsible is present.
     assert "<summary>Test Drug</summary>" in html
     #Counts the number of collapsible tables are 3.
     assert html.count('class="collapsible-table"') == 3
+    assert html.count('class="collapsible-table" open') == 2

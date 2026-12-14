@@ -164,7 +164,7 @@ button:hover {
 /*---------------------------------------------------*/
 /* Formats the display of the results                */
 /*---------------------------------------------------*/
-/* Codex assisted.
+/* Codex assisted. */
 
 /* Adds 20px od space above results section ('.' targets any class=results elements). */
 .results {
@@ -230,7 +230,7 @@ button:hover {
     vertical-align: top;
 }
 
-/* formats h3 headings and add collapsable feature. */
+/* formats h3 headings and add collapsible feature. */
 .results h3,
 .collapsible-table summary {
     font-size: 1.17em;
@@ -239,13 +239,13 @@ button:hover {
     color: #00352e;
 }
 
-/* Centres the variatn information table headings and texts. */
+/* Centres the variant information table headings and texts. */
 .results .variant-information-table th,
 .results .variant-information-table td {
     text-align: center;
 }
 
-/* Formats the collapsable table colour */
+/* Formats the collapsible table colour */
 .collapsible-table summary {
     cursor: pointer;
     color: #00352e
@@ -256,16 +256,15 @@ button:hover {
     text-align: center;
 }
 
-/* Adds justification formating the drug information table texts. */
+/* Adds center formatting the drug information table texts. */
 .results.drug-information td {
-    text-align: justify;
+    text-align: center;
     vertical-align: middle;
 }
 
-/* centres the second column of drug information table heading/texts. */
-.drug-annotations-table td:nth-child(2),
-.guideline-table td:nth-child(2) {
-    text-align: center;
+/* Justifies the third column of drug information table heading/texts. */
+.shared-column-layout td:nth-child(3) {
+    text-align: justify;
 }
 
 /* formats the colour of hyperlinks in results tables */
@@ -309,34 +308,33 @@ button:hover {
 /*---------------------------------------------------*/
 /* Formats the display of the guideline tables       */
 /*---------------------------------------------------*/
-/* Codex assisted.
+/* Codex assisted. */
 
 /* Uses the specified widths for the guideline table columns. */
-.drug-annotations-table,
-.guideline-table {
+.shared-column-layout {
     table-layout: fixed;
 }
 
 /* Column widths should add up to 100%. */
-.guideline-title-column {
+.shared-column-layout col:nth-child(1) {
     width: 20%;
 }
 
 
-.guideline-source-column {
+.shared-column-layout col:nth-child(2) {
     width: 15%;
 }
 
-.guideline-summary-column {
+.shared-column-layout col:nth-child(3) {
     width: 50%;
 }
 
-.guideline-citation-column {
+.shared-column-layout col:nth-child(4) {
     width: 15%;
 }
 
 /* Prevents long citation URLs from widening the column. */
-.guideline-table td {
+.shared-column-layout td {
     overflow-wrap: anywhere;
     word-break: break-word;
 }
