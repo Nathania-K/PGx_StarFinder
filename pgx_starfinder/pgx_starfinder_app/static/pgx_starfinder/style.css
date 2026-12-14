@@ -1,6 +1,8 @@
 /* ========================================================================================================== */
 /*                                        PGx_starfinder Style Sheet                                          */
 /* ========================================================================================================== */
+/* Codex assisted. */
+
 
 /* Formats text, background colour, page spacing, display container placement and dynamic page expansion. */
 body {
@@ -15,11 +17,23 @@ body {
     min-height: 100vh;
 }
 
+/* Sets the colour of level-one headings. */
+h1 {
+    color: #003d35;
+}
+
+/* Formats the text of the label in homepage. */
+label[for="star_allele"] {
+    color: #003d35;
+    font-style: italic;
+}
+
 /*---------------------------------------------------*/
 /* Styles the navigation bar at the top of the page. */
 /*---------------------------------------------------*/
 /* Codex assisted. */
 
+/* Makes the navbar full-width and sticky with a background and shadow. */
 .navbar {
     width: 100%;
     background-color: #00695c;
@@ -29,6 +43,7 @@ body {
     z-index: 1000;
 }
 
+/* Centres and constrains the navbar content. */
 .navbar-container {
     width: min(1200px, 92%); 
     margin: 0 auto;
@@ -38,6 +53,7 @@ body {
     justify-content: space-between;
 }
 
+/* Styles the home/brand link. */
 .navbar-brand {
     color: white;
     font-size: 1.25rem;
@@ -45,6 +61,7 @@ body {
     text-decoration: none;
 }
 
+/* Displays navigation links horizontally and removes list styling. */
 .navbar-nav {
     display: flex;
     gap: 8px;
@@ -53,6 +70,7 @@ body {
     list-style: none;
 }
 
+/* Styles individual navigation links. */
 .nav-link {
     display: block;
     color: white;
@@ -61,6 +79,7 @@ body {
     text-decoration: none;
 }
 
+/* Provides visual feedback when links are hovered or keyboard-focused. */
 .nav-link:hover,
 .nav-link:focus-visible {
     background-color: #004d40;
@@ -71,6 +90,7 @@ body {
 /* Formats the container display and text within.    */
 /*---------------------------------------------------*/
 
+/* Formats containers used. */
 .container {
     background: rgb(153, 219, 196);
     padding: 30px;
@@ -85,7 +105,7 @@ body {
 /* Widens the results page container and left aligns its content. */
 .container-wide {
     width: 98%;
-    margin: 30px 0;
+    margin: 30px auto;
     text-align: left;
 }
 
@@ -93,7 +113,7 @@ body {
 /* Formats colour and spacing between each <h2> heading in .htmls. */
 h2 {
     margin-bottom: 20px;
-    color: #333;
+    color: #00352e;
     text-decoration: underline;
 }
 
@@ -110,6 +130,8 @@ input {
 /*---------------------------------------------------*/
 /*              Formats the buttons                  */
 /*---------------------------------------------------*/
+
+/* Formats the default button. */
 button {
     background-color: #007bff;
     color: white;
@@ -118,6 +140,7 @@ button {
     border-radius: 5px;
     cursor: pointer;
     width: 100%;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 /* Formats button colour when user hovers over button. */
@@ -134,13 +157,14 @@ button:hover {
     border-radius: 5px;
     text-decoration: none;
     text-align: center;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 
 /*---------------------------------------------------*/
 /* Formats the display of the results                */
 /*---------------------------------------------------*/
-/* Codex assisted.
+/* Codex assisted. */
 
 /* Adds 20px od space above results section ('.' targets any class=results elements). */
 .results {
@@ -169,7 +193,7 @@ button:hover {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-word;
-    text-align: left;
+    text-align: justify;
 }
 
 /* Highlights notes about sources that returned no data. */
@@ -192,21 +216,68 @@ button:hover {
     background-color: #e5f9f1;
     border-collapse: collapse;
     margin-bottom: 16px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
 }
 
+/* formats the heading and text of results tables. */
 .results th,
 .results td {
-    border: 1px solid #333;
-    padding: 6px;
-    text-align: left;
+    border: 1px solid  #095a53;
+    color:  #002f2b;
+    padding: 10px 40px;
+    text-align: justify;
+    text-justify: inter-word;
     vertical-align: top;
+}
+
+/* formats h3 headings and add collapsible feature. */
+.results h3,
+.collapsible-table summary {
+    font-size: 1.17em;
+    font-weight: bold;
+    margin: 1em 0;
+    color: #00352e;
+}
+
+/* Centres the variant information table headings and texts. */
+.results .variant-information-table th,
+.results .variant-information-table td {
+    text-align: center;
+}
+
+/* Formats the collapsible table colour */
+.collapsible-table summary {
+    cursor: pointer;
+    color: #00352e
+}
+
+/* Centres the drug information table headings */
+.results.drug-information th {
+    text-align: center;
+}
+
+/* Adds center formatting the drug information table texts. */
+.results.drug-information td {
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* Justifies the third column of drug information table heading/texts. */
+.shared-column-layout td:nth-child(3) {
+    text-align: justify;
+}
+
+/* formats the colour of hyperlinks in results tables */
+.results table a {
+    color: #0056b3;
+    font-weight: bold;
 }
 
 /*---------------------------------------------------*/
 /* Formats the display the links.html                */
 /*---------------------------------------------------*/
 
-/* Justifies text in table cells for better readability. */
+/* Formats look of links display. */
 .useful-links {
     margin: 24px 0 0;
     padding: 0;
@@ -214,6 +285,7 @@ button:hover {
     text-align: left;
 }
 
+/* Formats link's containers. */
 .useful-links li {
     margin-bottom: 16px;
     padding: 16px;
@@ -221,11 +293,13 @@ button:hover {
     border-radius: 6px;
 }
 
+/* Formats hyperlinks. */
 .useful-links a {
     color: #0056b3;
     font-weight: bold;
 }
 
+/* Formats link descriptions. */
 .useful-links p {
     margin: 6px 0 0;
 }
@@ -234,41 +308,44 @@ button:hover {
 /*---------------------------------------------------*/
 /* Formats the display of the guideline tables       */
 /*---------------------------------------------------*/
-/* Codex assisted.
+/* Codex assisted. */
 
 /* Uses the specified widths for the guideline table columns. */
-.guideline-table {
+.shared-column-layout {
     table-layout: fixed;
 }
 
 /* Column widths should add up to 100%. */
-.guideline-title-column {
+.shared-column-layout col:nth-child(1) {
     width: 20%;
 }
 
-.guideline-source-column {
+
+.shared-column-layout col:nth-child(2) {
     width: 15%;
 }
 
-.guideline-summary-column {
+.shared-column-layout col:nth-child(3) {
     width: 50%;
 }
 
-.guideline-citation-column {
+.shared-column-layout col:nth-child(4) {
     width: 15%;
 }
 
 /* Prevents long citation URLs from widening the column. */
-.guideline-table td {
+.shared-column-layout td {
     overflow-wrap: anywhere;
     word-break: break-word;
 }
 
+/* Displays each guideline citation on a separate line and wraps long URLs. */
 .guideline-citations a {
     display: block;
     overflow-wrap: anywhere;
 }
 
+/* Adds spacing between consecutive guideline citations. */
 .guideline-citations a + a {
     margin-top: 8px;
 }
