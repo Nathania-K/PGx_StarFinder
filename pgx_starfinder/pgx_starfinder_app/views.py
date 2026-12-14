@@ -307,12 +307,15 @@ def reference_search(request: HttpRequest) -> HttpResponse:
                 f"{version_record.version}, which covers {version_record.genes}."
             )
         elif searched_gene in genes_in_version:
-            # The gene is built, but PharmVar has no current allele by that
-            # name (a typo, or a retired allele).
+            # The gene is built but the allele is not in this version.
+            # It may be a typo, a retired allele or one added to
+            # PharmVar after this version was built.
+            built_on = f"{version_record.built_at:%d %b %Y}"
             not_found_message = (
-                f"{search_term} is not a current PharmVar star allele for "
-                f"{searched_gene} in data version {version_record.version}. "
-                "Check the allele name."
+                f"{search_term} is not in data version "
+                f"{version_record.version} (built {built_on}). "
+                "Check the allele name. If it was added to PharmVar "
+                "after that date, a newer data version will include it."
             )
         else:
             # The gene itself is not in this version.
