@@ -148,9 +148,12 @@ def pharmvar_api(star_allele):
                 result["Variants"].append(var_info)
 
         # PharmVar can return variants in a different order on different calls, so sort them by
-        # genomic position.
+        # genomic position, then by HGVS so two variants at the same position keep a fixed order.
         result["Variants"].sort(
-            key=lambda v: int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf")
+            key=lambda v: (
+                int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf"),
+                v["Variant_HGVS"] or "",
+            )
         )
         variant_list = [v["Variant_HGVS"] for v in result["Variants"]]
         
