@@ -147,8 +147,10 @@ def pharmvar_api(star_allele):
 
                 result["Variants"].append(var_info)
 
-        # PharmVar can return variants in a different order on different calls, so sort them by
-        # genomic position, then by HGVS so two variants at the same position keep a fixed order.
+        # PharmVar can return variants in a different order on different calls, so sort them into a
+        # fixed order: by the first position number in the HGVS (e.g. 94761900 from
+        # "NC_000010.11:g.94761900C>T"), then by the HGVS text if two share a position. A variant
+        # with no readable position goes last (float("inf")). Sort written with help from Claude AI.
         result["Variants"].sort(
             key=lambda v: (
                 int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf"),
@@ -394,7 +396,6 @@ def clinpgx_api(star_allele):
         guideline_failed = False
 
         for drug in drugs:
-            # make the drug display in order of lowest level of evidence to highest level of evidence
             drug["Guideline_Details"] = []
             #Fetch each guideline's details from ClinPGx, but only once per guideline ID.
             for guideline_id in drug["Guideline_IDs"]:

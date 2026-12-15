@@ -317,7 +317,7 @@ def test_pharmvar_variant_order_does_not_change_description(mock_pgx_apis, monke
     the Allele_Description. CYP2C19*17 has two variants, one promoter and one coding. The promoter
     variant is listed first in the mock data, but if the coding variant were listed first, the
     result should still be the same. VariantValidator results are faked so both variants have a
-    MANE transcript and both appear in the description.
+    MANE transcript and both appear in the description. Test written with help from Claude AI.
     """
     # Reverse the order of variants in a copy, so PHARMVAR_MOCKS stays unchanged for other tests.
     reversed_mock = copy.deepcopy(PHARMVAR_MOCKS["CYP2C19*17"])
