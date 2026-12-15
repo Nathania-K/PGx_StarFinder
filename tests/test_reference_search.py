@@ -265,6 +265,9 @@ def test_gene_not_in_version_says_ask_for_it(client, reference_data):
     message = response.context["error_message"]
     assert f"which covers {SAMPLE_GENES}" in message
     assert "Ask for CYP2D6 to be added." in message
+    # Check: the page offers a live search, sent to the live search view.
+    assert response.context["offer_live_search"] is True
+    assert f'action="{reverse("search")}"' in response.content.decode()
 
 
 # Test 7
@@ -290,6 +293,7 @@ def test_failed_allele_says_could_not_be_built(client, reference_data):
 
     # Check: the "could not be built" message.
     assert "could not be built" in response.context["error_message"]
+    assert response.context["offer_live_search"] is True
 
 
 # Test 9

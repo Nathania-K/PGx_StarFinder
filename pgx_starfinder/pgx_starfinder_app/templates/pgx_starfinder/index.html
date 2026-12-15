@@ -35,4 +35,16 @@
             {{ error_message }}
         </p>
     {% endif %}
+
+    {% if offer_live_search %}
+        <!-- Not in the data version: let the user search the services live instead. -->
+        <form action="{% url 'search' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="star_allele" value="{{ search_term }}">
+            <button type="submit">
+                Search {{ search_term }} live instead
+            </button>
+            <p>A live search asks PharmVar, VariantValidator, CPIC and ClinPGx directly. Its result is not from a validated data version.</p>
+        </form>
+    {% endif %}
 {% endblock %}

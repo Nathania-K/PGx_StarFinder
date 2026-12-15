@@ -106,6 +106,9 @@ def test_valid_return_stored(mock_data_unification):
     assert saved_result.search_return == mock_data_unification.return_value
     assert saved_result.reusable is True
     assert saved_result.schema_version == CURRENT_SCHEMA_VERSION
+    # The results page is marked as a live search.
+    assert response.context["live_search"] is True
+    assert "Live search result" in response.content.decode()
 
     saved_search = star_allele_search.objects.get(
         submitted_term="CYP2C19*17"
