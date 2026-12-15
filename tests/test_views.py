@@ -138,6 +138,25 @@ def test_valid_return_stored(mock_data_unification):
 
 @pytest.mark.django_db
 @patch("pgx_starfinder.pgx_starfinder_app.views.data_unification")
+def test_live_search_passes_only_entered_credentials(mock_data_unification):
+    """
+    Tests that credentials typed into the live search form are passed to data_unification,
+    and that empty fields are left out so the .env credentials are used for them.
+    Test written with help from Claude AI.
+    """
+    mock_data_unification.return_value = {"Temporary_Failure": True}
+
+    Client().post("/search/", {
+        "star_allele": "CYP2D6*4",
+        "api_key": "user-key",
+        "vv_email": "",
+        "vv_password": "  ",
+    })
+
+    mock_data_unification.assert_called_once_with("CYP2D6*4", api_key="user-key")
+
+@pytest.mark.django_db
+@patch("pgx_starfinder.pgx_starfinder_app.views.data_unification")
 def test_false_return_not_stored(mock_data_unification):
     """
     Tests the temp fail result is not stored in result model, search record is saved 

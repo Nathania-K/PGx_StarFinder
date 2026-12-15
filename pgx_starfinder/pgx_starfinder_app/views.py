@@ -15,6 +15,9 @@ from django.shortcuts import render
 from datetime import timedelta
 from django.utils import timezone
 
+from dotenv import set_key
+
+from . import pgx_api, vv_api
 from .pgx_api import data_unification
 from .models import data_version, star_allele_search, star_allele_result
 from pprint import pformat
@@ -56,7 +59,9 @@ def home(request: HttpRequest) -> HttpResponse:
 # Defines and renders the star allele search and results.
 def search(request: HttpRequest) -> HttpResponse:
     """
-    Processes star allele search requests. Model developed using code written by Codex AI
+    Processes star allele search requests. Model developed using code written by Codex AI.
+    Live search marking, the optional credentials input and saving them to .env added using
+    code written by Claude AI.
 
     Args:
         request (HttpRequest): Incoming HTTP request contiaining submitted form data
@@ -113,8 +118,27 @@ def search(request: HttpRequest) -> HttpResponse:
         served_from_database = True
     else:
         logger.info("No existing record, executing API retrieval")
-        result = data_unification(search_term)
+        # Optional credentials typed into the live search form. Only the filled-in ones are
+        # passed on, so the rest come from .env. They are never logged.
+        credentials = {
+            name: request.POST.get(name, "").strip()
+            for name in ("api_key", "vv_email", "vv_password")
+            if request.POST.get(name, "").strip()
+        }
+        result = data_unification(search_term, **credentials)
         served_from_database = False
+
+        # If the user ticked "save", write the entered credentials to .env (replacing the old
+        # values) and use them from now on. Only saved after a search with no temporary
+        # failure, so wrong credentials (e.g. a 401) are not saved.
+        if credentials and request.POST.get("save_credentials") and result and not result.get("Temporary_Failure"):
+            env_names = {"api_key": "PHARMVAR_API_KEY", "vv_email": "SHAIP_EMAIL", "vv_password": "SHAIP_PASSWORD"}
+            for name, value in credentials.items():
+                set_key(settings.BASE_DIR / ".env", env_names[name], value)
+            pgx_api.pm_key = credentials.get("api_key", pgx_api.pm_key)
+            vv_api.vv_email = credentials.get("vv_email", vv_api.vv_email)
+            vv_api.vv_password = credentials.get("vv_password", vv_api.vv_password)
+            logger.info("Credentials entered for the live search saved to .env")
 
     # When result is returned from API, check if it is valid to store
     if not served_from_database:

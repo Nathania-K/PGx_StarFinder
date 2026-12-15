@@ -53,12 +53,14 @@ def hgnc_id_for_gene(gene_symbol):
         return None, True
     return (data[0].get("hgnc_id") if data else None), False
 
-def pharmvar_api(star_allele):
+def pharmvar_api(star_allele, api_key=None, vv_email=None, vv_password=None):
     """
     Queries PharmVar to check star allele information. Possible inputs include
     a specific star allele or a PharmVar allele ID (output: highly specific variant, validated HGVS and
     MANE Select transcript).
     Never fails silently: a failed call comes back as Valid=False with a Reason.
+    api_key, vv_email and vv_password are optional credentials entered by the user for a live
+    search; when not given, the ones in .env are used (added with help from Claude AI).
     """
     # If the input is missing or not a text string, we stop early.
     if pd.isna(star_allele) or not isinstance(star_allele, str):
@@ -84,7 +86,7 @@ def pharmvar_api(star_allele):
 
     headers = {
         "accept": "application/json",
-        "api-key": pm_key,
+        "api-key": api_key or pm_key,
     }
 
     logger.debug("Querying PharmVar: %s", url)
@@ -146,7 +148,7 @@ def pharmvar_api(star_allele):
         result["Allele_Description"] = None
         allele_description = []
         if variant_list:
-            vv_results = vv_api(variant_list)
+            vv_results = vv_api(variant_list, email=vv_email, password=vv_password)
             vv_failures = []
             for var_info in result["Variants"]:
                 vv_result = vv_results.get(var_info["Variant_HGVS"]) or {}
@@ -452,9 +454,10 @@ def clinpgx_api(star_allele):
         return result
 
 
-def data_unification(star_allele):
+def data_unification(star_allele, api_key=None, vv_email=None, vv_password=None):
     """
     Combine PharmVar, VariantValidator, CPIC, and ClinPGx results into one easy-to-read output.
+    The optional credentials are passed on to pharmvar_api (CPIC and ClinPGx need none).
 
     This is the final step: gather both the genetic information and the clinical
     drug information, then merge them into a neat summary. If one database fails,
@@ -466,7 +469,7 @@ def data_unification(star_allele):
 
     # PharmVar first: it also accepts PharmVar IDs (e.g. PV12345), and the allele
     # name it returns (e.g. CYP2C19*2) is what CPIC and ClinPGx need.
-    pharmvar_data = pharmvar_api(star_allele)
+    pharmvar_data = pharmvar_api(star_allele, api_key=api_key, vv_email=vv_email, vv_password=vv_password)
     allele_name = pharmvar_data.get("Allele") or star_allele.strip().upper()
 
     # CPIC and ClinPGx only work with star allele names (GENE*number), so a gene
