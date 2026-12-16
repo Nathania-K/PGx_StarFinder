@@ -1,3 +1,9 @@
+"""
+Queries PharmVar, CPIC, ClinPGx and HGNC for a star allele and combines the results
+with data_unification(). A failed call returns Valid=False with a Reason, never an exception. 
+API function related code based on code from previous GTAC python 
+course practice (Siqi) and website API documentation.
+"""
 import html
 import logging
 import os
@@ -35,13 +41,14 @@ clinpgx_url = "https://api.clinpgx.org/v1"
 # PubMed link prefix for citations.
 pubmed_url = "https://pubmed.ncbi.nlm.nih.gov/"
 
-#HGNC API base URL for gene symbol to HGNC ID conversion.
+# HGNC API base URL for gene symbol to HGNC ID conversion.
 hgnc_url = "https://rest.genenames.org/fetch/symbol"
 
 def hgnc_id_for_gene(gene_symbol):
     """
     Looks up a gene's HGNC ID (e.g. CYP2D6 -> HGNC:2625).
-    Returns (hgnc_id, temporary_failure): temporary_failure is True if HGNC couldn't be reached,
+    Returns (hgnc_id, temporary_failure): temporary_failure is 
+    True if HGNC couldn't be reached,
     so the result isn't stored and the next search tries again.
     """
     try:
@@ -93,7 +100,7 @@ def pharmvar_api(star_allele, api_key=None, vv_email=None, vv_password=None):
 
     try:
         # Send the request to PharmVar.
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=headers, timeout=120)
         response.raise_for_status()
         data = response.json()
 
@@ -142,6 +149,18 @@ def pharmvar_api(star_allele, api_key=None, vv_email=None, vv_password=None):
 
                 result["Variants"].append(var_info)
 
+        # PharmVar can return variants in a different order on different calls, so sort them into a
+        # fixed order: by the first position number in the HGVS (e.g. 94761900 from
+        # "NC_000010.11:g.94761900C>T"), then by the HGVS text if two share a position. A variant
+        # with no readable position goes last (float("inf")). Sort written with help from Claude AI.
+        result["Variants"].sort(
+            key=lambda v: (
+                int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf"),
+                v["Variant_HGVS"] or "",
+            )
+        )
+        variant_list = [v["Variant_HGVS"] for v in result["Variants"]]
+        
         # Check the GRCh38 variants with VariantValidator (one request for all of them)
         # to add the gene's HGNC ID and each variant's MANE Select transcript.
         result["HGNC_ID"] = None
@@ -379,7 +398,6 @@ def clinpgx_api(star_allele):
         guideline_failed = False
 
         for drug in drugs:
-            # make the drug display in order of lowest level of evidence to highest level of evidence
             drug["Guideline_Details"] = []
             #Fetch each guideline's details from ClinPGx, but only once per guideline ID.
             for guideline_id in drug["Guideline_IDs"]:
