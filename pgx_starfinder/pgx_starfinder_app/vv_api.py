@@ -208,8 +208,8 @@ def vv_api(variant_hgvs, email=None, password=None):
     A single string input gives one result dictionary; a list gives a dictionary
     of results keyed by each input variant.
 
-    email and password are an optional SHAIP login entered by the user for a live search;
-    when not given, the login in .env is used.
+    email and password are an optional SHAIP login entered by the user for a live search,
+    used only when both are given; otherwise the login in .env is used.
     """
     # If the input is missing or not text, stop early.
     # This avoids sending useless requests and makes the error clearer.
@@ -241,7 +241,10 @@ def vv_api(variant_hgvs, email=None, password=None):
 
     if to_query:
         try:
-            id_token, refresh_token, session_cookie = get_initial_tokens(email or vv_email, password or vv_password)
+            # Use the typed email and password only as a pair, so a user's email is never
+            # mixed with the .env password (or the other way round).
+            login = (email, password) if email and password else (vv_email, vv_password)
+            id_token, refresh_token, session_cookie = get_initial_tokens(*login)
             algorithm_url = f"{vv_base_url}/{vv_variant_endpoint}?owner={vv_owner}&shaip={vv_shaip}"
 
             payload = [{
