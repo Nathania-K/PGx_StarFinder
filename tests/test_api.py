@@ -706,3 +706,28 @@ def test_clinpgx_guideline_failure_is_temporary():
     assert result["Drugs"]
     assert all(drug["Guideline_Details"] == [] for drug in result["Drugs"])
     assert result["Temporary"] is True
+
+# Tests for user-entered credentials (live search)
+
+def test_pharmvar_uses_given_api_key():
+    """
+    Tests that an API key entered by the user is sent to PharmVar instead of the one in .env.
+    Test written with help from Claude AI.
+    """
+    with patch(f"{API_pgx}.requests.get", side_effect=fake_get) as fake_request, \
+         patch(f"{API_pgx}.vv_api", return_value={}):
+        pharmvar_api("CYP2C19*2", api_key="user-key")
+
+    sent_headers = fake_request.call_args_list[0].kwargs["headers"]
+    assert sent_headers["api-key"] == "user-key"
+
+
+def test_vv_uses_given_login():
+    """
+    Tests that a SHAIP email and password entered by the user are used to log in to
+    VariantValidator instead of the ones in .env. Test written with help from Claude AI.
+    """
+    with patch(f"{API_vv}.get_initial_tokens", side_effect=requests.exceptions.ConnectionError()) as login:
+        vv_api(["NM_000769.4:c.681G>A"], email="user@example.com", password="user-password")
+
+    login.assert_called_once_with("user@example.com", "user-password")

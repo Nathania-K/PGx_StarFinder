@@ -126,6 +126,12 @@ input {
     border-radius: 5px;
 }
 
+/* Shows the optional credentials section of the live search form in red. */
+.credentials-summary {
+    color: #c00000;
+    cursor: pointer;
+}
+
 
 /*---------------------------------------------------*/
 /*              Formats the buttons                  */
