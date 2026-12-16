@@ -32,6 +32,10 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Show times (e.g. when a live search result was fetched) in UK time, not
+# Django's default (America/Chicago).
+TIME_ZONE = "Europe/London"
+
 #-------------------------------------------------------------#
 # Register Installed Apps                                     #
 #-------------------------------------------------------------#

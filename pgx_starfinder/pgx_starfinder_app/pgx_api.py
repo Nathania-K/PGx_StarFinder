@@ -106,7 +106,12 @@ def pharmvar_api(star_allele, api_key=None, vv_email=None, vv_password=None):
 
     except requests.RequestException as error:
         # The allele is in the URL, so a 404 means it isn't in PharmVar (permanent).
-        return handle_request_error(error, api_name="PharmVar", context=f"allele consult for {star_allele}")
+        failure = handle_request_error(error, api_name="PharmVar", context=f"allele consult for {star_allele}")
+        # A key typed in by the user was refused: ask them to check it, not to contact IT.
+        status_code = getattr(getattr(error, "response", None), "status_code", None)
+        if api_key and status_code in (401, 403):
+            failure["Reason"] = "PharmVar didn't accept the API key you entered. Check it and try again."
+        return failure
 
     try:
         # PharmVar may return no matching record.

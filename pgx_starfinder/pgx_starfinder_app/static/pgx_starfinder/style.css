@@ -126,17 +126,6 @@ input {
     border-radius: 5px;
 }
 
-/* Keeps checkboxes their normal size, so the label text sits next to the box. */
-input[type="checkbox"] {
-    width: auto;
-    margin-right: 6px;
-}
-
-/* Puts a checkbox and its text on their own line, below the field before it. */
-.checkbox-label {
-    display: block;
-}
-
 /* Shows the optional credentials section of the live search form in red. */
 .credentials-summary {
     color: #c00000;
