@@ -54,6 +54,27 @@
         {% block content %}{% endblock %}
     </main>
 
+    <!-- disable button on form submission to prevent double submissions -->
+    <script>
+        document.querySelectorAll("form").forEach(function (form) {
+            var button = form.querySelector("button[type='submit']");
+            if (!button) {
+                return;
+            }
+            var originalText = button.textContent;
+            form.addEventListener("submit", function () {
+                button.disabled = true;
+                button.textContent = "Searching… please wait";
+            });
+            // Coming back with the browser's Back button can show the page as it was left,
+            // with the button still disabled, so enable it again.
+            window.addEventListener("pageshow", function () {
+                button.disabled = false;
+                button.textContent = originalText;
+            });
+        });
+    </script>
+
     {% block extra_scripts %}{% endblock %}
 </body>
 

@@ -35,4 +35,29 @@
             {{ error_message }}
         </p>
     {% endif %}
+
+    {% if offer_live_search %}
+        <!-- Not in the data version: let the user search the services live instead. -->
+        <form action="{% url 'search' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="star_allele" value="{{ search_term }}">
+
+            <!-- Optional: the user's own credentials. Left empty, the app's .env credentials are used. -->
+            <details>
+                <summary class="credentials-summary">Use your own credentials (optional)</summary>
+                <label for="api_key">PharmVar API key</label>
+                <input type="password" id="api_key" name="api_key" autocomplete="off">
+                <label for="vv_email">SHAIP email (VariantValidator)</label>
+                <input type="email" id="vv_email" name="vv_email" autocomplete="off">
+                <label for="vv_password">SHAIP password (VariantValidator)</label>
+                <input type="password" id="vv_password" name="vv_password" autocomplete="off">
+                <p><em>Used for this search only. Not stored.</em></p>
+            </details>
+
+            <button type="submit">
+                Search {{ search_term }} live instead
+            </button>
+            <p>A live search asks PharmVar, VariantValidator, CPIC and ClinPGx directly. Its result is not from a validated data version.</p>
+        </form>
+    {% endif %}
 {% endblock %}
