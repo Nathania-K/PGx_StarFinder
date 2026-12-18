@@ -3,6 +3,8 @@
 
 [![codecov](https://codecov.io/gh/Nathania-K/PGx_StarFinder/graph/badge.svg?token=45BBB3ZJYB)](https://codecov.io/gh/Nathania-K/PGx_StarFinder)
 
+Documentation: https://nathania-k.github.io/PGx_StarFinder/
+
 App which allows searches of star alleles and returns associated information (HGVS, constituent variants, publications, etc)
 <!--overview-end-->
 
