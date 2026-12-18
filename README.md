@@ -312,28 +312,48 @@ ClinPGx levels of evidence, which explain the terms used in the results.
 <!--technical-start-->
 ## Technical guide
 
-How the code is organised, one part for each area of the app. Each part is
-written by the team member who wrote that code.
+How the code is organised, in the order a search moves through the app. Each
+part is written by the team member who wrote that code.
 
 ### Request flow
 
 How a search moves through the views, databases and services will be written
 here.
 
+### Pages and templates
+
+How `urls.py` and the templates make the home, results and Useful Links pages
+will be written here.
+
+### Reference search
+
+How the `reference_search` view answers a search from the reference database
+will be written here.
+
+### Live search
+
+How the app offers a live search, takes optional credentials and stops a
+search being sent twice will be written here.
+
+### Search history and the 7-day cache
+
+How the `search` view records searches and reuses live results for 7 days
+will be written here.
+
 ### API calls and HGVS checking
 
 How `pgx_api.py`, `vv_api.py` and `errors.py` call the services and handle
 their errors will be written here.
 
-### Pages and search flow
+### Models
 
-How `views.py`, `urls.py` and the templates handle a search will be written
-here.
+How the `star_allele_result` and `star_allele_search` models store results and
+searches will be written here.
 
-### Models and settings
+### Settings
 
-How `models.py`, the migrations and `settings.py` are set up will be written
-here.
+How `settings.py` sets up the default database, time zone, debug mode and
+other settings will be written here.
 
 ### Building the reference database
 
@@ -440,7 +460,18 @@ How to build and run the app in a container will be written here.
 <!--testing-start-->
 ## Testing
 
-How to run the tests and check the code style will be written here as tests are added.
+How the tests are organised and how to run them, one part for each group of
+tests.
+
+### Running the tests, CI and Codecov
+
+How to run the tests, measure coverage, check the code style and read the CI
+and Codecov results will be written here.
+
+### Live API tests
+
+How the live API tests run against the real services, and when to run them,
+will be written here.
 
 ### Tests for the reference database
 
