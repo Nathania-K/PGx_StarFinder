@@ -1,16 +1,16 @@
-name: Continuous Integration (local)
+name: Continuous Integration (local and Docker)
 
-# This workflow will run on every push and pull request to the main branch.
-# Future work to include CI for once Dockerisation option completed.
+# This workflow will run on every push and pull request to the main/develop branch.
 
-#Codecov runs on every push/pull request in main and develop branches with upload to CodeCov for reporting.
+# Codecov runs on every push/pull request in main and develop branches with upload to CodeCov for reporting.
 on:
   push:
     branches: [ develop, main ]
   pull_request:
     branches: [ develop, main ]
 
-#Jobs define a collection of steps that will be executed as part of the workflow. 
+# Jobs define a collection of steps that will be executed as part of the workflow.
+# Adapted from InfoGene project and adapted for PGx_StarFinder with Codex.
 jobs:
     test:
         runs-on: ubuntu-latest
@@ -44,3 +44,73 @@ jobs:
                 token: ${{ secrets.CODECOVTOKEN }}
                 files: ./coverage.xml
                 fail_ci_if_error: true
+
+    # Builds and tests the Docker image and running tests inside a Docker container. 
+    # It also checks if application starts successfully and uploads the coverage report to Codecov.
+    docker:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v7
+
+            # Builds the PGx StarFinder Docker image.
+            - name: Build Docker image
+              run: docker build --tag pgx-starfinder .
+
+            #Creates a directory to store coverage output from the tests run inside the container.
+            - name: Create coverage output directory
+              run: mkdir -p coverage-output
+
+            #Runs tests inside the Docker container with coverage and term-missing report.
+            - name: Run tests in Docker container
+              run: |
+                docker run --rm \
+                    --mount type=bind,source="${{ github.workspace }}/coverage-output",target=/coverage \
+                    pgx-starfinder \
+                    python -m pytest \
+                        --cov=pgx_starfinder \
+                        --cov-report=term-missing \
+                        --cov-report=xml:/coverage/coverage.xml
+
+            # Starts containerised PGx StarFinder app, runs database migrations, and launches Django.
+            - name: Start PGx StarFinder
+              run: |
+                docker run --detach \
+                    --name pgx-starfinder-app \
+                    --publish 127.0.0.1:8000:8000 \
+                    pgx-starfinder \
+                    sh -c "python manage.py migrate && exec python manage.py runserver 0.0.0.0:8000"
+
+            # Checks if the PGx StarFinder app is running successfully by making HTTP requests to the server. 
+            # Retries for up to 60 seconds before failing.
+            # --fail option makes curl return an error for HTTP error responses (400-599).
+            # Upon failiure, logs are printed for debugging.
+            - name: Check PGx StarFinder response
+              run: |
+                for attempt in {1..60}; do
+                    if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then
+                        echo "PGx StarFinder started successfully."
+                        exit 0
+                    fi
+                    sleep 1
+                done
+
+                echo "PGx StarFinder failed to start."
+                docker logs pgx-starfinder-app
+                exit 1
+
+            # Stops  container after tests are completed (regardless of passed/failed).
+            - name: Stop PGx StarFinder
+              if: always()
+              run: docker rm --force pgx-starfinder-app || true
+
+            # Uploads the coverage report generated to Codecov with Docker flag.
+            - name: Upload Docker coverage to Codecov
+              uses: codecov/codecov-action@v5
+              with:
+                  token: ${{ secrets.CODECOVTOKEN }}
+                  files: ./coverage-output/coverage.xml
+                  flags: docker
+                  name: docker-test-coverage
+                  fail_ci_if_error: true
