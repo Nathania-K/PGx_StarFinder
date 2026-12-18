@@ -1,3 +1,8 @@
+"""
+Database models: star_allele_result stores API results for reuse (7-day cache),
+star_allele_search records every search made. Part of the application code based on UoM Software 
+Development course practice (Nathania and Becky).
+"""
 from django.db import models
 
 class star_allele_result(models.Model):

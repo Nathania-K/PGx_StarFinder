@@ -1,3 +1,9 @@
+"""
+Queries PharmVar, CPIC, ClinPGx and HGNC for a star allele and combines the results
+with data_unification(). A failed call returns Valid=False with a Reason, never an exception. 
+API function related code based on code from previous GTAC python 
+course practice (Siqi) and website API documentation.
+"""
 import html
 import logging
 import os
@@ -35,13 +41,14 @@ clinpgx_url = "https://api.clinpgx.org/v1"
 # PubMed link prefix for citations.
 pubmed_url = "https://pubmed.ncbi.nlm.nih.gov/"
 
-#HGNC API base URL for gene symbol to HGNC ID conversion.
+# HGNC API base URL for gene symbol to HGNC ID conversion.
 hgnc_url = "https://rest.genenames.org/fetch/symbol"
 
 def hgnc_id_for_gene(gene_symbol):
     """
     Looks up a gene's HGNC ID (e.g. CYP2D6 -> HGNC:2625).
-    Returns (hgnc_id, temporary_failure): temporary_failure is True if HGNC couldn't be reached,
+    Returns (hgnc_id, temporary_failure): temporary_failure is 
+    True if HGNC couldn't be reached,
     so the result isn't stored and the next search tries again.
     """
     try:
@@ -53,12 +60,14 @@ def hgnc_id_for_gene(gene_symbol):
         return None, True
     return (data[0].get("hgnc_id") if data else None), False
 
-def pharmvar_api(star_allele):
+def pharmvar_api(star_allele, api_key=None, vv_email=None, vv_password=None):
     """
     Queries PharmVar to check star allele information. Possible inputs include
     a specific star allele or a PharmVar allele ID (output: highly specific variant, validated HGVS and
     MANE Select transcript).
     Never fails silently: a failed call comes back as Valid=False with a Reason.
+    api_key, vv_email and vv_password are optional credentials entered by the user for a live
+    search; when not given, the ones in .env are used (added with help from Claude AI).
     """
     # If the input is missing or not a text string, we stop early.
     if pd.isna(star_allele) or not isinstance(star_allele, str):
@@ -84,20 +93,25 @@ def pharmvar_api(star_allele):
 
     headers = {
         "accept": "application/json",
-        "api-key": pm_key,
+        "api-key": api_key or pm_key,
     }
 
     logger.debug("Querying PharmVar: %s", url)
 
     try:
         # Send the request to PharmVar.
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=headers, timeout=120)
         response.raise_for_status()
         data = response.json()
 
     except requests.RequestException as error:
         # The allele is in the URL, so a 404 means it isn't in PharmVar (permanent).
-        return handle_request_error(error, api_name="PharmVar", context=f"allele consult for {star_allele}")
+        failure = handle_request_error(error, api_name="PharmVar", context=f"allele consult for {star_allele}")
+        # A key typed in by the user was refused: ask them to check it, not to contact IT.
+        status_code = getattr(getattr(error, "response", None), "status_code", None)
+        if api_key and status_code in (401, 403):
+            failure["Reason"] = "PharmVar didn't accept the API key you entered. Check it and try again."
+        return failure
 
     try:
         # PharmVar may return no matching record.
@@ -140,13 +154,25 @@ def pharmvar_api(star_allele):
 
                 result["Variants"].append(var_info)
 
+        # PharmVar can return variants in a different order on different calls, so sort them into a
+        # fixed order: by the first position number in the HGVS (e.g. 94761900 from
+        # "NC_000010.11:g.94761900C>T"), then by the HGVS text if two share a position. A variant
+        # with no readable position goes last (float("inf")). Sort written with help from Claude AI.
+        result["Variants"].sort(
+            key=lambda v: (
+                int(m.group(1)) if (m := re.search(r":[gcn]\.(\d+)", v["Variant_HGVS"] or "")) else float("inf"),
+                v["Variant_HGVS"] or "",
+            )
+        )
+        variant_list = [v["Variant_HGVS"] for v in result["Variants"]]
+        
         # Check the GRCh38 variants with VariantValidator (one request for all of them)
         # to add the gene's HGNC ID and each variant's MANE Select transcript.
         result["HGNC_ID"] = None
         result["Allele_Description"] = None
         allele_description = []
         if variant_list:
-            vv_results = vv_api(variant_list)
+            vv_results = vv_api(variant_list, email=vv_email, password=vv_password)
             vv_failures = []
             for var_info in result["Variants"]:
                 vv_result = vv_results.get(var_info["Variant_HGVS"]) or {}
@@ -377,7 +403,6 @@ def clinpgx_api(star_allele):
         guideline_failed = False
 
         for drug in drugs:
-            # make the drug display in order of lowest level of evidence to highest level of evidence
             drug["Guideline_Details"] = []
             #Fetch each guideline's details from ClinPGx, but only once per guideline ID.
             for guideline_id in drug["Guideline_IDs"]:
@@ -452,9 +477,10 @@ def clinpgx_api(star_allele):
         return result
 
 
-def data_unification(star_allele):
+def data_unification(star_allele, api_key=None, vv_email=None, vv_password=None):
     """
     Combine PharmVar, VariantValidator, CPIC, and ClinPGx results into one easy-to-read output.
+    The optional credentials are passed on to pharmvar_api (CPIC and ClinPGx need none).
 
     This is the final step: gather both the genetic information and the clinical
     drug information, then merge them into a neat summary. If one database fails,
@@ -466,7 +492,7 @@ def data_unification(star_allele):
 
     # PharmVar first: it also accepts PharmVar IDs (e.g. PV12345), and the allele
     # name it returns (e.g. CYP2C19*2) is what CPIC and ClinPGx need.
-    pharmvar_data = pharmvar_api(star_allele)
+    pharmvar_data = pharmvar_api(star_allele, api_key=api_key, vv_email=vv_email, vv_password=vv_password)
     allele_name = pharmvar_data.get("Allele") or star_allele.strip().upper()
 
     # CPIC and ClinPGx only work with star allele names (GENE*number), so a gene

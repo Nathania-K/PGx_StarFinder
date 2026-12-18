@@ -1,3 +1,9 @@
+"""
+Queries VariantValidator (through TerraCipher SHAIP) to standardise HGVS variants: logs in,
+sends all variants in one request, and returns each variant's GRCh38 HGVS, MANE Select
+transcript and HGNC ID. API function related code based on code from previous GTAC python 
+course practice (Siqi). Token related code based on SHAIP API documentation and examples.
+"""
 import os
 import json
 import base64
@@ -190,7 +196,7 @@ def standardise_variant(variant, records):
     return result
 
 
-def vv_api(variant_hgvs):
+def vv_api(variant_hgvs, email=None, password=None):
     """
     Queries VariantValidator for one HGVS description or a list of them.
 
@@ -201,6 +207,9 @@ def vv_api(variant_hgvs):
     MANE_Select_Transcript (the current MANE Select transcript) and HGNC_ID.
     A single string input gives one result dictionary; a list gives a dictionary
     of results keyed by each input variant.
+
+    email and password are an optional SHAIP login entered by the user for a live search,
+    used only when both are given; otherwise the login in .env is used.
     """
     # If the input is missing or not text, stop early.
     # This avoids sending useless requests and makes the error clearer.
@@ -232,7 +241,10 @@ def vv_api(variant_hgvs):
 
     if to_query:
         try:
-            id_token, refresh_token, session_cookie = get_initial_tokens(vv_email, vv_password)
+            # Use the typed email and password only as a pair, so a user's email is never
+            # mixed with the .env password (or the other way round).
+            login = (email, password) if email and password else (vv_email, vv_password)
+            id_token, refresh_token, session_cookie = get_initial_tokens(*login)
             algorithm_url = f"{vv_base_url}/{vv_variant_endpoint}?owner={vv_owner}&shaip={vv_shaip}"
 
             payload = [{

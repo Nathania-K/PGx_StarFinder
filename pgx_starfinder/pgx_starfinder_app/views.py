@@ -56,7 +56,8 @@ def home(request: HttpRequest) -> HttpResponse:
 # Defines and renders the star allele search and results.
 def search(request: HttpRequest) -> HttpResponse:
     """
-    Processes star allele search requests. Model developed using code written by Codex AI
+    Processes star allele search requests. Model developed using code written by Codex AI.
+    Live search marking and the optional credentials input added using code written by Claude AI.
 
     Args:
         request (HttpRequest): Incoming HTTP request contiaining submitted form data
@@ -113,7 +114,15 @@ def search(request: HttpRequest) -> HttpResponse:
         served_from_database = True
     else:
         logger.info("No existing record, executing API retrieval")
-        result = data_unification(search_term)
+        # Optional credentials typed into the live search form. Only the filled-in ones are
+        # passed on, so the rest come from .env. They are used for this search only: never
+        # stored or logged.
+        credentials = {
+            name: request.POST.get(name, "").strip()
+            for name in ("api_key", "vv_email", "vv_password")
+            if request.POST.get(name, "").strip()
+        }
+        result = data_unification(search_term, **credentials)
         served_from_database = False
 
     # When result is returned from API, check if it is valid to store
@@ -162,6 +171,9 @@ def search(request: HttpRequest) -> HttpResponse:
             "search_term": search_term,
             "result": result,
             "result_display":result_display,
+            # Marks the page as a live search result, not from a data version.
+            "live_search": True,
+            "fetched_at": result_instance.fetched_at if result_instance else now,
         },
     )
 
@@ -177,7 +189,8 @@ def reference_search(request: HttpRequest) -> HttpResponse:
     Looks the star allele up in the version file chosen by PGX_DATA_VERSION
     (data/pgx_vN.sqlite3), built ahead of time by the preload_database
     command. It never calls PharmVar, VariantValidator, CPIC or ClinPGx, so
-    the same version always gives the same answer.
+    the same version always gives the same answer. When there is no result,
+    the home page offers a live search (the search view) instead.
 
     Every search is recorded in the search history (star_allele_search) in
     the default database. The history row has no link to the result
@@ -328,7 +341,12 @@ def reference_search(request: HttpRequest) -> HttpResponse:
         return render(
             request,
             HOME_TEMPLATE,
-            {"error_message": not_found_message, "search_term": search_term},
+            {
+                "error_message": not_found_message,
+                "search_term": search_term,
+                # Shows a button to search the services live instead.
+                "offer_live_search": True,
+            },
         )
 
     if stored_result.status == "failed":
@@ -344,6 +362,7 @@ def reference_search(request: HttpRequest) -> HttpResponse:
                     f"{version_record.version}, so no result is available."
                 ),
                 "search_term": search_term,
+                "offer_live_search": True,
             },
         )
 

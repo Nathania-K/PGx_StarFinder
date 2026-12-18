@@ -1,0 +1,23 @@
+# Ignore files/directories that should be excluded from the Docker image.
+# Helps to reduce image size, reduce build time, and provide cleaner images.
+
+.git
+.github
+
+.env
+environment.yml
+
+**/__pycache__
+*.py[cod]
+.pytest_cache
+
+.coverage
+coverage.xml
+coverage-output
+htmlcov
+
+*.egg-info
+
+db.sqlite3
+.DS_Store
+
