@@ -1,7 +1,7 @@
-# Image for docker container to run PGC StarFinder Django application
+# Image for docker container to run PGX_StarFinder Django application
 # Developed using code from Codex AI
 
-From python:3.12-slim
+FROM python:3.12-slim
 
 # Prevent Python from creating .pyc files and ensure output appears immediately
 ENV PYTHONDONTWRITEBYTECODE=1
