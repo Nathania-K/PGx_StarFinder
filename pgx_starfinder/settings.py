@@ -104,8 +104,6 @@ STATIC_URL = "/static/"
 # Application Logging                                         #
 #-------------------------------------------------------------#
 
-import os
-
 # Define the default log file (hidden file within home directory)
 home_dir = os.path.expanduser("~")
 DEFAULT_LOG = os.path.join(home_dir, ".PGx_StarFinder.log")
