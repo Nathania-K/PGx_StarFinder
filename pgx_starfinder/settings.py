@@ -178,14 +178,14 @@ LOGGING = {
 
     "loggers": {
         "pgx_starfinder": {
-            "level": "DEBUG",
+            "level": "WARNING",
             "handlers": ["console", "file"],
             "propagate": False
         },
     },
 
     "root": {
-        "level": "DEBUG",
+        "level": "WARNING",
         "handlers": ["console", "file"],
     }
 }
