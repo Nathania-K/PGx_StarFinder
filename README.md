@@ -39,8 +39,7 @@ How the code is organised will be written here as each part is added.
 ## Docker
 
 The application can be run within a Docker container. This requires Docker (Docker Engine) to be installed.
-If Docker is not already installed you can download it from here: https://docs.docker.com/engine/install/
-Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
+If Docker is not already installed you can download it from here: https://docs.docker.com/engine/install/Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
 
 The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. **Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
 
@@ -82,7 +81,9 @@ How to run the tests and check the code style will be written here as tests are 
 <!--logging-start-->
 ## Logging
 
-How logging is configured and where the log file is kept will be written here.
+The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KB, after which files will be rotated to a maximum of three files. 
+
+Logging configuration is detailed in settings.py and executed within logger.py. The stream handler can output logs from INFO level and the file handler can output logs from DEBUG level. The loggers are set to WARNING for deployment but this can be selectable by updating this level within settings.py.
 
 <!--logging-end-->
 
