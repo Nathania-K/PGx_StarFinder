@@ -44,6 +44,8 @@ Choose the appropriate install for your OS and follow the instructions to instal
 
 The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. **Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
 
+The Dockerfile uses the official python:3.12-slim base image, providing a minimal Debian-based Linux environment with Python 3.12 pre-installed. All files listed in the .dockerignore will be excluded from the image, this includes .env which may contain user credentials.
+
 The Docker image is built using:
 ```bash
 docker compose build
