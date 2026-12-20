@@ -38,7 +38,31 @@ How the code is organised will be written here as each part is added.
 <!--docker-start-->
 ## Docker
 
-How to build and run the app in a container will be written here.
+The application can be run within a Docker container. This requires Docker (Docker Engine) to be installed.
+If Docker is not already installed you can download it from here: https://docs.docker.com/engine/install/
+Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
+
+The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. **Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
+
+The Docker image is built using:
+```bash
+docker compose build
+```
+
+Ensure the test suite runs successfully:
+```bash
+docker compose run --rm web python -m pytest
+```
+
+Launch the application using:
+```bash
+docker compose up
+```
+
+To stop the application, press Ctrl + c, then run:
+```bash
+docker compose down
+```
 
 <!--docker-end-->
 
