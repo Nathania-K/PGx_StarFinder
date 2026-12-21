@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 #-------------------------------------------------------------#
 
 MIDDLEWARE = [
+    "whitenoise.middleware.WhiteNoiseMiddleware"
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
 ]
@@ -99,6 +100,7 @@ DATABASES = {
 #-------------------------------------------------------------#
 
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 #-------------------------------------------------------------#
 # Application Logging                                         #
