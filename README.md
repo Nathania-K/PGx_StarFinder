@@ -25,7 +25,7 @@ used for clinical decisions about patients.
 | Section | Fields |
 | --- | --- |
 | Basic allele information | Allele, allele type, PharmVar ID, allele description, HGNC ID |
-| Variant information | Variant HGVS, rsID, protein consequence, gnomAD frequency, MANE Select transcript |
+| Variant information | Variant HGVS, rsID (linked to dbSNP), protein consequence, gnomAD frequency, MANE Select transcript |
 | Academic findings (CPIC) | Academic findings, citation links |
 | Drug information | For each drug: related diseases, level of evidence, allele effect, type of evidence, guideline title, source, summary and citation links |
 
@@ -36,10 +36,10 @@ information is missing and why.
 
 | Source | What it provides |
 | --- | --- |
-| [PharmVar](https://www.pharmvar.org) | Star alleles, PharmVar IDs and their defining variants |
-| [VariantValidator](https://variantvalidator.org) | Checked HGVS descriptions, transcripts, protein consequences and gnomAD frequencies |
+| [PharmVar](https://www.pharmvar.org) | Star alleles, PharmVar IDs, their defining variants and gnomAD frequencies |
+| [VariantValidator](https://variantvalidator.org) | Checked HGVS descriptions, transcripts and protein consequences |
 | [CPIC](https://cpicpgx.org) | Allele function and academic findings |
-| [ClinPGx](https://www.clinpgx.org) | Drug annotations and guidelines |
+| [ClinPGx](https://www.clinpgx.org) | Drug annotations and guidelines, sorted by level of evidence (1A highest, 4 lowest) |
 | [HGNC](https://www.genenames.org) | HGNC gene IDs |
 
 Licences and how to credit each source are in
@@ -317,8 +317,46 @@ part is written by the team member who wrote that code.
 
 ### Request flow
 
-How a search moves through the views, databases and services will be written
-here.
+Every search starts in the reference database. The outside services are only
+asked when the user chooses a live search.
+
+```text
+Browser: home page form (index.html)
+   |
+   |  POST /reference-search/                        (urls.py)
+   v
+views.reference_search
+   |-- reads the reference database: data/pgx_vN.sqlite3 (read only)
+   |-- adds a search-history row to the default database (db.sqlite3);
+   |   it does not look for saved live results there
+   |
+   |-- allele found ---------------------> results.html
+   |                                       "Answered from data version N"
+   |
+   '-- not found
+         -> home page with a message and a "Search ... live instead" button
+               |
+               |  POST /search/                       (urls.py)
+               v
+         views.search
+            |-- a live result for this allele from the last 7 days in
+            |   db.sqlite3? -> use it
+            |-- otherwise data_unification() in pgx_api.py asks
+            |   PharmVar, VariantValidator, CPIC, ClinPGx (and HGNC)
+            |-- saves the result in db.sqlite3, unless a source failed
+            |   for a temporary reason
+            v
+         results.html  "Live search result, fetched <date and time>"
+```
+
+| Part | File | Job |
+| --- | --- | --- |
+| URLs | `pgx_starfinder/pgx_starfinder_app/urls.py` | Sends `/reference-search/` and `/search/` to their views |
+| Views | `pgx_starfinder/pgx_starfinder_app/views.py` | `reference_search` answers from the data version, `search` answers live |
+| Services | `pgx_api.py`, `vv_api.py` | Call the outside services and combine their answers |
+| Results page | `templates/pgx_starfinder/results.html` | Shows the answer and where it came from |
+
+The two databases are described in **Data and versions**.
 
 ### Pages and templates
 
@@ -332,40 +370,194 @@ will be written here.
 
 ### Live search
 
-How the app offers a live search, takes optional credentials and stops a
-search being sent twice will be written here.
+A live search asks the outside services at the time of the search. The app
+offers it rather than running it automatically, because it:
+
+- is slower,
+- needs credentials,
+- gives an answer that is not from a checked data version.
+
+**When it is offered.** `reference_search` shows the **Search ... live
+instead** button (`offer_live_search` in `index.html`) when the allele, or
+PharmVar ID, is not in the data version.
+
+**The form.** The button sits in a small form that posts the search term to
+`/search/` (the `search` view). Above the button, **Use your own credentials
+(optional)** opens three boxes:
+
+| Box | Used for |
+| --- | --- |
+| PharmVar API key | PharmVar |
+| SHAIP email (VariantValidator) | VariantValidator login |
+| SHAIP password (VariantValidator) | VariantValidator login |
+
+- Empty boxes are ignored, and the credentials in `.env` are used instead.
+- The SHAIP email and password are only used as a pair. If only one is typed,
+  the `.env` login is used, so a typed email is never mixed with the `.env`
+  password.
+- How typed values are kept safe is in **Credentials**.
+- If PharmVar refuses a typed key, the page says "PharmVar didn't accept the
+  API key you entered. Check it and try again."
+
+**Clicking only once.** After a click, the button is disabled and changes to
+"Searching… please wait", so the same live search is not sent twice while the
+services answer.
 
 ### API calls and HGVS checking
 
-How `pgx_api.py`, `vv_api.py` and `errors.py` call the services and handle
-their errors will be written here.
+A live search calls five services. The code is in
+`pgx_starfinder/pgx_starfinder_app/`:
+
+| File | What it does |
+| --- | --- |
+| `pgx_api.py` | Calls PharmVar, CPIC, ClinPGx and HGNC, and combines everything in `data_unification()` |
+| `vv_api.py` | Logs in to VariantValidator and checks the HGVS of each variant |
+| `errors.py` | Turns a failed call into a standard result with a reason |
+
+#### Each service and what it returns
+
+| Function | Service | Needs credentials? | Returns |
+| --- | --- | --- | --- |
+| `pharmvar_api()` | PharmVar | PharmVar API key | Allele name and type, PharmVar ID, GRCh38 variants with rsID and gnomAD frequency |
+| `vv_api()` | VariantValidator (through SHAIP) | SHAIP email and password | For each variant: GRCh38 HGVS, MANE Select transcript, protein consequence, HGNC ID |
+| `cpic_api()` | CPIC | No | Academic findings and PubMed links |
+| `clinpgx_api()` | ClinPGx | No | Drugs, with disease, level of evidence, allele effect and guidelines |
+| `hgnc_id_for_gene()` | HGNC | No | The gene's HGNC ID, used when VariantValidator gives none |
+
+#### HGVS checking
+
+PharmVar gives each variant as an HGVS description. `pharmvar_api()` keeps
+only the GRCh38 variants, sorts them by position, and sends all of them to
+VariantValidator in one request. For each variant, `vv_api()`:
+
+- keeps the GRCh38 description and the current MANE Select transcript,
+- adds a note if the input was on GRCh37 and was converted to GRCh38,
+- skips text that is not HGVS (for example, with no `:`), with a reason.
+
+The MANE Select transcripts are joined into one allele description, such as
+`NM_000769.4:c.[681G>A;...]`. Variants with no MANE Select transcript are
+counted in a note, so a part description is not read as the whole allele.
+
+#### data_unification
+
+`data_unification()` is the one function the `search` view calls:
+
+1. Ask PharmVar first (which also asks VariantValidator). PharmVar accepts a
+   PharmVar ID and returns the allele name, such as `CYP2C19*2`.
+2. Ask CPIC and ClinPGx with that allele name.
+3. Put everything into one result: `Allele_Data` (PharmVar, VariantValidator
+   and CPIC) and `Drug_Data` (ClinPGx).
+
+If one service fails, the others' data is still shown.
+
+#### Missing_Reason and Temporary_Failure
+
+Each service has its own field that says why its data is missing:
+
+| Field | Filled in when |
+| --- | --- |
+| `PharmVar_Missing_Reason` | PharmVar gave no answer |
+| `VV_Missing_Reason` | VariantValidator gave no answer for one or more variants |
+| `CPIC_Missing_Reason` | CPIC gave no answer |
+| `ClinPGx_Missing_Reason` | ClinPGx gave no answer |
+
+The results page shows these reasons in place of the missing data.
+
+`Temporary_Failure` is `True` when a service failed for a reason that may
+pass, such as no connection, a timeout, a server error, a failed login or an
+unreadable reply.
+
+- A result with a temporary failure is not saved, so the next search asks
+  the services again.
+- A permanent answer, such as "not found, check input", is saved.
+
+#### VariantValidator login and tokens
+
+VariantValidator is reached through TerraCipher's SHAIP service:
+
+1. `get_initial_tokens()` sends the SHAIP email and password to
+   `https://shaipup.com/market/token` and gets back an ID token, a refresh
+   token and a session cookie.
+2. `call_algorithm_api()` sends the variants with the ID token.
+
+All variants of an allele go in one request, so one search uses one call.
+
+#### Rate limits, timeouts and retries
+
+| Service | Timeout | Waiting and retries |
+| --- | --- | --- |
+| PharmVar | 120 s | None in a live search |
+| VariantValidator | 30 s to log in, 120 s for the variants | None in a live search |
+| CPIC | 30 s | None |
+| ClinPGx | 30 s | Waits 1 s before each guideline request (ClinPGx allows 5 requests a second). After a "too many requests" (429) reply, it waits for the time ClinPGx gives, or 5 s, and tries once more. |
+| HGNC | 30 s | None |
+
+A live search is not retried. If it fails for a temporary reason, the user
+can simply search again. Retries when building a data version are described
+in **Building the reference database**.
+
+#### Error logging
+
+`errors.py` turns every failed call into
+`{"Valid": False, "Reason": ..., "Temporary": ...}` and writes one log line:
+
+| What happened | Log level | Temporary? | Reason shown |
+| --- | --- | --- | --- |
+| PharmVar or ClinPGx 404 (the allele is in the address) | WARNING | No | Item not found in ..., check input. |
+| 401 or 403 | ERROR | Yes | ... API unauthorised, contact IT. |
+| Other 404 (CPIC, VariantValidator) | ERROR | Yes | ... endpoint not found or unavailable, please try again later. |
+| Other HTTP error | ERROR | Yes | HTTP Error ... please try again. |
+| No connection, timeout | ERROR | Yes | Network failure during ... please try again. |
+| Unreadable reply | ERROR | Yes | ... returned an unreadable response, please try again. |
+
+Where the log is kept is described in **Logging**.
 
 ### Models
 
 The application uses the following models:
-+ star_allele_search: Stores details of searches performed
-+ star_allele_result: Stores results retrieved from live API searches
 
-The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. The star_allele_result model records the schema version for the retrieved data, therefore when changes to the API function require a schema version update, the results stored from the previous outdated API return will not be reused.
+- `star_allele_search`: Stores details of searches performed
+- `star_allele_result`: Stores results retrieved from live API searches
 
-For each search performed, the star_allele_search model will store the submitted term, the normalised term, whether the result was reused from the database record and for live searches, a foreign key linking to the corresponding star_allele_results instance.
+The `star_allele_result` is only used when a result cannot be found in the
+validated database and the user performs a live search using their
+credentials. This model stores the returned result json which will be reused
+on subsequent live searches for the same star allele within the 7-day expiry
+period. The `star_allele_result` model records the schema version for the
+retrieved data, therefore when changes to the API function require a schema
+version update, the results stored from the previous outdated API return will
+not be reused.
+
+For each search performed, the `star_allele_search` model will store the
+submitted term, the normalised term, whether the result was reused from the
+database record and for live searches, a foreign key linking to the
+corresponding `star_allele_results` instance.
 
 ### Settings
 
-The application configuration is defined in settings.py.
+The application configuration is defined in `settings.py`.
 
 **Database configuration:**
-The application uses two SQLite database:
-+ Default database (db.sqlite3): Stores search records and results retrieved from live API searches
-+ Reference database (pgx_v{PGX_DATA_VERSION}.sqlite3): A versioned, reference dataset containing pre-loaded, validated star allele results
 
-The default database is located in the project's root directory, while the reference database is located in the data directory.
+The application uses two SQLite database:
+
+- Default database (`db.sqlite3`): Stores search records and results retrieved
+  from live API searches
+- Reference database (`pgx_v{PGX_DATA_VERSION}.sqlite3`): A versioned,
+  reference dataset containing pre-loaded, validated star allele results
+
+The default database is located in the project's root directory, while the
+reference database is located in the data directory.
 
 **Timezone**
-The application uses the Europe/London time zone, as specified by TIME_ZONE variable. The application timestamps will be configured within this UK time zone.
+
+The application uses the Europe/London time zone, as specified by `TIME_ZONE`
+variable. The application timestamps will be configured within this UK time
+zone.
 
 **Debug**
-For deployment DEBUG has been updated to False.
+
+For deployment `DEBUG` has been updated to `False`.
 
 ### Building the reference database
 
@@ -461,34 +653,55 @@ for each source's licence and how to credit it.
 ---
 
 <!--docker-start-->
-### Docker
+## Docker
 
-The application can be run within a Docker container. This requires Docker (Docker Engine) to be installed.
-If Docker is not already installed you can download it from here: 
+The application can be run within a Docker container. This requires Docker
+(Docker Engine) to be installed. If Docker is not already installed you can
+download it from here:
+
 https://docs.docker.com/engine/install/
-Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
 
-The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. 
-**Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
+Choose the appropriate install for your OS and follow the instructions to
+install Docker Engine.
 
-The Dockerfile uses the official python:3.12-slim base image, providing a minimal Debian-based Linux environment with Python 3.12 pre-installed. All files listed in the .dockerignore will be excluded from the image, this includes .env which may contain user credentials.
+The Docker architecture is built using Docker and Docker Compose. This
+utilises a `compose.yml` file alongside a `Dockerfile` to build the required
+image and configure the running container. The `Dockerfile` defines the image
+contents whereas the `compose.yml` file specifies the runtime configuration of
+the container. The command instruction in `compose.yml` overrides the default
+`CMD` instruction in the `Dockerfile`. This seperation provides greater
+control over container execution and ensures database migrations are performed
+when the container starts rather than during image building.
+
+**Note:** The Docker container should be launched using Docker Compose as
+running the image independently using Docker will not automatically execute
+the required database migrations.
+
+The `Dockerfile` uses the official `python:3.12-slim` base image, providing a
+minimal Debian-based Linux environment with Python 3.12 pre-installed. All
+files listed in the `.dockerignore` will be excluded from the image, this
+includes `.env` which may contain user credentials.
 
 The Docker image is built using:
+
 ```bash
 docker compose build
 ```
 
 Ensure the test suite runs successfully:
+
 ```bash
 docker compose run --rm web python -m pytest
 ```
 
 Launch the application using:
+
 ```bash
 docker compose up
 ```
 
 To stop the application, press Ctrl + c, then run:
+
 ```bash
 docker compose down
 ```
@@ -510,8 +723,45 @@ and Codecov results will be written here.
 
 ### Live API tests
 
-How the live API tests run against the real services, and when to run them,
-will be written here.
+The other tests replace the services with fakes, so they run without an
+internet connection or credentials. The live API tests in
+`tests/test_live_api.py` call the real services instead, to check that each
+one still answers in the way the code expects.
+
+| Test | What it checks, for `CYP2C19*2` |
+| --- | --- |
+| `test_live_pharmvar_and_vv` | PharmVar finds the allele with a PharmVar ID starting `PV`, and VariantValidator adds an allele description starting `NM_` |
+| `test_live_vv_single_variant` | VariantValidator logs in and returns a MANE Select transcript for `NM_000769.4:c.681G>A` |
+| `test_live_cpic` | CPIC returns academic findings |
+| `test_live_clinpgx` | ClinPGx returns at least one drug |
+
+**They are skipped unless you ask for them.** A normal `python -m pytest`
+reports these 4 tests as skipped. To run them, set `RUN_LIVE_TESTS=1`:
+
+```bash
+RUN_LIVE_TESTS=1 python -m pytest -q tests/test_live_api.py
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+python -m pytest -q tests/test_live_api.py
+Remove-Item Env:RUN_LIVE_TESTS
+```
+
+Expected output: `4 passed`.
+
+They need the credentials in `.env` (see **Credentials**), and each run uses
+SHAIP tokens, so they are not run in CI.
+
+**When to run them:**
+
+- after changing `pgx_api.py` or `vv_api.py`,
+- before building a new data version,
+- before a release,
+- when live searches start failing, to see which service has changed or is
+  down.
 
 ### Tests for the reference database
 
@@ -523,11 +773,21 @@ How `test_build.py`, `test_preload_database.py` and
 ---
 
 <!--logging-start-->
-### Logging
+## Logging
 
-The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KiB, after which files will be rotated to a maximum of three files. 
+The application implements logging to record events and errors during
+execution. Logging data is passed to both the stream and a rotating log file.
+The log files are saved within the home directory as hidden files. The maximum
+file size for log files is 100KiB, after which files will be rotated to a
+maximum of three files.
 
-Logging configuration is detailed in settings.py and executed within logger.py. The stream handler can output logs from INFO level and the file handler can output logs from DEBUG level. The root logger is set to WARNING and the pgx_starfinder logger is set to INFO but this can be selectable by updating this level within settings.py. The pgx_starfinder logger gives useful updates during build and searches whereas the root logger has been set to WARNING and above to reduce storage of unnecessary logs. 
+Logging configuration is detailed in `settings.py` and executed within
+`logger.py`. The stream handler can output logs from INFO level and the file
+handler can output logs from DEBUG level. The root logger is set to WARNING
+and the `pgx_starfinder` logger is set to INFO but this can be selectable by
+updating this level within `settings.py`. The `pgx_starfinder` logger gives
+useful updates during build and searches whereas the root logger has been set
+to WARNING and above to reduce storage of unnecessary logs.
 
 <!--logging-end-->
 
@@ -536,7 +796,113 @@ Logging configuration is detailed in settings.py and executed within logger.py. 
 <!--credentials-start-->
 ## Credentials
 
-How API keys are managed and are kept out of Git and logs will be written here.
+The reference search needs no credentials. A live search, the live API tests
+and building a data version need two accounts:
+
+| Service | What you need | Used by |
+| --- | --- | --- |
+| PharmVar | An API key | `pharmvar_api()` |
+| VariantValidator, through TerraCipher's SHAIP (ShaipUp) | A SHAIP account email and password | `vv_api()` |
+
+CPIC, ClinPGx and HGNC need no account.
+
+### Get a PharmVar API key
+
+1. Open https://www.pharmvar.org in a web browser.
+2. Click **LOG IN** in the top-right corner, then create a free account and
+   log in.
+3. Hover over **Hello [your username]** in the top-right corner and choose
+   **Account settings** from the menu.
+4. At the bottom of the page, click **Generate New API Key**.
+5. Copy the key, a long string of letters and numbers, and paste it after
+   `PHARMVAR_API_KEY=` in your `.env` file (see **Add them to .env**).
+
+Keep the key private: anyone who has it can use PharmVar as you.
+
+### Get a SHAIP (VariantValidator) login
+
+VariantValidator is reached through TerraCipher's SHAIP marketplace.
+
+**Make an account**
+
+1. Open https://products.terracipher.com/marketplace and click
+   **Sign In or Register**.
+2. Register with your email address and choose a password.
+3. Confirm your email address from the email TerraCipher sends you.
+
+**Ask for VariantValidator**
+
+1. Open https://products.terracipher.com/api-endpoints?tab=other-shaips and
+   find the **rest_variantValidator2** card. (**Details** on the card tells
+   you more about it.)
+2. Click **Sign in to Request** on the card.
+3. When access is granted, **VariantValidator2** appears under
+   **Connections → Marketplace Accessible Insights**.
+
+If access is not granted, contact TerraCipher at https://shaipup.com/contact
+and choose **I want to use Shaips**.
+
+**Your login for the app**
+
+- **Account name:** the email address you registered with.
+- **Password:** the password you chose.
+
+Put these in `.env` (see **Add them to .env**). There is no separate key to
+copy: the app swaps them for a short-lived token each time it calls
+VariantValidator.
+
+**Managing your plan**
+
+Each VariantValidator call uses tokens from your account. A live search uses
+one call per allele, and the live API tests use two. Under
+**Connections → Marketplace Accessible Insights → VariantValidator2**:
+
+- **View Details** shows how to log in, the endpoints and example calls.
+- **Manage Subscription** changes your plan.
+- **Hard Cap At Limit** stops calls when you reach your limit.
+
+### Add them to .env
+
+Make a file called `.env` in the project folder, next to `manage.py`:
+
+```text
+PHARMVAR_API_KEY=paste-your-pharmvar-key-here
+SHAIP_EMAIL=you@example.com
+SHAIP_PASSWORD=your-shaip-password
+```
+
+- One setting per line, with no spaces around `=` and no quotes.
+- `PGX_DATA_VERSION` can also go here (see **Data and versions**).
+- Restart the server after changing `.env`.
+
+Check that Git ignores `.env`:
+
+```bash
+git status --short
+```
+
+`.env` must not be in the list. It is listed in `.gitignore`, so Git ignores
+it. Never commit it, paste it into an issue or show it in a screenshot.
+
+### Typed credentials: one search only
+
+On the live search form, you can type a PharmVar key and SHAIP login in
+place of the ones in `.env` (see **Live search**). These are:
+
+- passed straight to the services for that one search,
+- not saved to `.env` or the database (the boxes also ask the browser not to
+  fill them in later, and the key and password boxes hide what is typed),
+- not written to the log.
+
+### Nothing secret is logged
+
+- Keys and passwords are sent in request headers, never in a web address,
+  so they never appear in a logged error.
+- Log lines name only the service, the allele or variants, and the error.
+- The search history (`star_allele_search`) stores only the searched term.
+
+If a key or password may have been shared by mistake, change it on the
+PharmVar or ShaipUp website, then update `.env`.
 
 <!--credentials-end-->
 
