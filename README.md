@@ -27,11 +27,11 @@ How to search for a star allele and read the results will be written here.
 ---
 
 <!--technical-start-->
-## Technical guide
+# Technical guide
 
 How the code is organised will be written here as each part is added.
 
-# Models
+## Models
 
 The application uses three models:
 + data_version: Stores pre-loaded, validated star allele results
