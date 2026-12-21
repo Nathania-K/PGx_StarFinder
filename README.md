@@ -31,6 +31,17 @@ How to search for a star allele and read the results will be written here.
 
 How the code is organised will be written here as each part is added.
 
+# Models
+
+The application uses three models:
++ data_version: Stores pre-loaded, validated star allele results
++ star_allele_search: Stores details of searches performed
++ star_allele_result: Stores results retrieved from live API searches
+
+The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. 
+
+For each search performed, the star_allele_search model will store the submitted term, the normalised term, whether the result was reused from the database record and for live searches, a foreign key linking to the corresponding star_allele_results instance.
+
 <!--technical-end-->
 
 ---
@@ -39,9 +50,12 @@ How the code is organised will be written here as each part is added.
 ## Docker
 
 The application can be run within a Docker container. This requires Docker (Docker Engine) to be installed.
-If Docker is not already installed you can download it from here: https://docs.docker.com/engine/install/Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
+If Docker is not already installed you can download it from here: 
+https://docs.docker.com/engine/install/
+Choose the appropriate install for your OS and follow the instructions to install Docker Engine.
 
-The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. **Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
+The Docker architecture is built using Docker and Docker Compose. This utilises a compose.yml file alongside a Dockerfile to build the required image and configure the running container. The Dockerfile defines the image contents whereas the compose.yml file specifies the runtime configuration of the container. The command instruction in compose.yml overrides the default CMD instruction in the Dockerfile. This seperation provides greater control over container execution and ensures database migrations are performed when the container starts rather than during image building. 
+**Note:** The Docker container should be launched using Docker Compose as running the image independently using Docker will not automatically execute the required database migrations.
 
 The Dockerfile uses the official python:3.12-slim base image, providing a minimal Debian-based Linux environment with Python 3.12 pre-installed. All files listed in the .dockerignore will be excluded from the image, this includes .env which may contain user credentials.
 
