@@ -178,7 +178,7 @@ LOGGING = {
 
     "loggers": {
         "pgx_starfinder": {
-            "level": "WARNING",
+            "level": "INFO",
             "handlers": ["console", "file"],
             "propagate": False
         },
