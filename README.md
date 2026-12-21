@@ -335,11 +335,6 @@ will be written here.
 How the app offers a live search, takes optional credentials and stops a
 search being sent twice will be written here.
 
-### Search history and the 7-day cache
-
-How the `search` view records searches and reuses live results for 7 days
-will be written here.
-
 ### API calls and HGVS checking
 
 How `pgx_api.py`, `vv_api.py` and `errors.py` call the services and handle
