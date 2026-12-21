@@ -527,7 +527,7 @@ How `test_build.py`, `test_preload_database.py` and
 
 The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KiB, after which files will be rotated to a maximum of three files. 
 
-Logging configuration is detailed in settings.py and executed within logger.py. The stream handler can output logs from INFO level and the file handler can output logs from DEBUG level. The loggers are set to WARNING for deployment but this can be selectable by updating this level within settings.py.
+Logging configuration is detailed in settings.py and executed within logger.py. The stream handler can output logs from INFO level and the file handler can output logs from DEBUG level. The root logger is set to WARNING and the pgx_starfinder logger is set to INFO but this can be selectable by updating this level within settings.py. The pgx_starfinder logger gives useful updates during build and searches whereas the root logger has been set to WARNING and above to reduce storage of unnecessary logs. 
 
 <!--logging-end-->
 
