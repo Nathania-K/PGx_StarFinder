@@ -22,10 +22,12 @@ nav:
   - Installation: installation.md
   - User guide: user-guide.md
   - Technical guide: technical.md
+  - Data and versions: data-versions.md
   - Docker: docker.md
   - Testing: testing.md
   - Logging: logging.md
   - Credentials: credentials.md
+  - Known limitations: limitations.md
 
 plugins:
   - search
