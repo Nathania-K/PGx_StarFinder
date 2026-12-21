@@ -25,12 +25,12 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = "dev"
 
 #-------------------------------------------------------------#
-# Define Default Log File (devevlopment settings)             #
+# Define Default Log File                                     #
 #-------------------------------------------------------------#
 
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 # Show times (e.g. when a live search result was fetched) in UK time, not
 # Django's default (America/Chicago).
@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 #-------------------------------------------------------------#
 
 MIDDLEWARE = [
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
 ]
@@ -99,12 +100,11 @@ DATABASES = {
 #-------------------------------------------------------------#
 
 STATIC_URL = "/static/"
+WHITENOISE_USE_FINDERS = True
 
 #-------------------------------------------------------------#
 # Application Logging                                         #
 #-------------------------------------------------------------#
-
-import os
 
 # Define the default log file (hidden file within home directory)
 home_dir = os.path.expanduser("~")
@@ -178,14 +178,14 @@ LOGGING = {
 
     "loggers": {
         "pgx_starfinder": {
-            "level": "DEBUG",
+            "level": "WARNING",
             "handlers": ["console", "file"],
             "propagate": False
         },
     },
 
     "root": {
-        "level": "DEBUG",
+        "level": "WARNING",
         "handlers": ["console", "file"],
     }
 }
