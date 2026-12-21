@@ -310,7 +310,7 @@ ClinPGx levels of evidence, which explain the terms used in the results.
 ---
 
 <!--technical-start-->
-# Technical guide
+## Technical guide
 
 How the code is organised, in the order a search moves through the app. Each
 part is written by the team member who wrote that code.
@@ -342,8 +342,7 @@ their errors will be written here.
 
 ### Models
 
-The application uses three models:
-+ data_version: Stores pre-loaded, validated star allele results
+The application uses the following models:
 + star_allele_search: Stores details of searches performed
 + star_allele_result: Stores results retrieved from live API searches
 
