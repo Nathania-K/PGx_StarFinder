@@ -353,10 +353,10 @@ views.reference_search
 | --- | --- | --- |
 | URLs | `pgx_starfinder/pgx_starfinder_app/urls.py` | Sends `/reference-search/` and `/search/` to their views |
 | Views | `pgx_starfinder/pgx_starfinder_app/views.py` | `reference_search` answers from the data version, `search` answers live |
-| Reference database | `data/pgx_vN.sqlite3` | Fixed answers, never changed by a search |
-| Default database | `db.sqlite3` | Search history and live results kept for 7 days |
 | Services | `pgx_api.py`, `vv_api.py` | Call the outside services and combine their answers |
 | Results page | `templates/pgx_starfinder/results.html` | Shows the answer and where it came from |
+
+The two databases are described in **Data and versions**.
 
 ### Pages and templates
 
@@ -395,8 +395,7 @@ PharmVar ID, is not in the data version.
 - The SHAIP email and password are only used as a pair. If only one is typed,
   the `.env` login is used, so a typed email is never mixed with the `.env`
   password.
-- Typed values are used for that one search. They are not saved and not
-  logged (see **Credentials**).
+- How typed values are kept safe is in **Credentials**.
 - If PharmVar refuses a typed key, the page says "PharmVar didn't accept the
   API key you entered. Check it and try again."
 
@@ -449,9 +448,7 @@ counted in a note, so a part description is not read as the whole allele.
 3. Put everything into one result: `Allele_Data` (PharmVar, VariantValidator
    and CPIC) and `Drug_Data` (ClinPGx).
 
-If one service fails, the others' data is still shown. A result with a
-temporary failure is shown but not saved (see **Missing_Reason and
-Temporary_Failure**).
+If one service fails, the others' data is still shown.
 
 #### Missing_Reason and Temporary_Failure
 
@@ -484,7 +481,6 @@ VariantValidator is reached through TerraCipher's SHAIP service:
 2. `call_algorithm_api()` sends the variants with the ID token.
 
 All variants of an allele go in one request, so one search uses one call.
-Each call uses SHAIP tokens from the account (see **Credentials**).
 
 #### Rate limits, timeouts and retries
 
@@ -514,8 +510,7 @@ in **Building the reference database**.
 | No connection, timeout | ERROR | Yes | Network failure during ... please try again. |
 | Unreadable reply | ERROR | Yes | ... returned an unreadable response, please try again. |
 
-The log line names the service and the allele or variants, never the
-credentials. Where the log is kept is described in **Logging**.
+Where the log is kept is described in **Logging**.
 
 ### Models
 
