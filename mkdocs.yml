@@ -8,6 +8,11 @@ site_description: Web app for searching pharmacogenomic (PGx) information by sta
 site_url: https://Nathania-K.github.io/PGx_StarFinder/
 repo_name: Nathania-K/PGx_StarFinder
 repo_url: https://github.com/Nathania-K/PGx_StarFinder
+# Hide the "Edit on GitHub" button. By default MkDocs points it at the
+# docs/ files on a "master" branch, which this repo does not have.
+# Changes go through PRs, and the docs pages only include
+# README sections so edits belong in README.md not in the docs/ files.
+edit_uri: ""
 
 # The folder of Markdown pages.
 docs_dir: docs

@@ -17,3 +17,4 @@ responses==0.25.0
 jmespath==1.1.0
 mkdocs==1.5.3
 mkdocs-include-markdown-plugin==7.3.0
+whitenoise==6.12.0
