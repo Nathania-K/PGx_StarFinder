@@ -25,7 +25,7 @@ used for clinical decisions about patients.
 | Section | Fields |
 | --- | --- |
 | Basic allele information | Allele, allele type, PharmVar ID, allele description, HGNC ID |
-| Variant information | Variant HGVS, rsID, protein consequence, gnomAD frequency, MANE Select transcript |
+| Variant information | Variant HGVS, rsID (linked to dbSNP), protein consequence, gnomAD frequency, MANE Select transcript |
 | Academic findings (CPIC) | Academic findings, citation links |
 | Drug information | For each drug: related diseases, level of evidence, allele effect, type of evidence, guideline title, source, summary and citation links |
 
@@ -36,10 +36,10 @@ information is missing and why.
 
 | Source | What it provides |
 | --- | --- |
-| [PharmVar](https://www.pharmvar.org) | Star alleles, PharmVar IDs and their defining variants |
-| [VariantValidator](https://variantvalidator.org) | Checked HGVS descriptions, transcripts, protein consequences and gnomAD frequencies |
+| [PharmVar](https://www.pharmvar.org) | Star alleles, PharmVar IDs, their defining variants and gnomAD frequencies |
+| [VariantValidator](https://variantvalidator.org) | Checked HGVS descriptions, transcripts and protein consequences |
 | [CPIC](https://cpicpgx.org) | Allele function and academic findings |
-| [ClinPGx](https://www.clinpgx.org) | Drug annotations and guidelines |
+| [ClinPGx](https://www.clinpgx.org) | Drug annotations and guidelines, sorted by level of evidence (1A highest, 4 lowest) |
 | [HGNC](https://www.genenames.org) | HGNC gene IDs |
 
 Licences and how to credit each source are in
