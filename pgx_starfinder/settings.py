@@ -25,10 +25,10 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = "dev"
 
 #-------------------------------------------------------------#
-# Define Default Log File (devevlopment settings)             #
+# Define Default Log File                                     #
 #-------------------------------------------------------------#
 
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = []
 

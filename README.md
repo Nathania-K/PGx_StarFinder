@@ -31,6 +31,23 @@ How to search for a star allele and read the results will be written here.
 
 How the code is organised will be written here as each part is added.
 
+## Settings
+
+The application configuration is defined in settings.py.
+
+**Database configuration:**
+The application uses two SQLite database:
++ Default database (db.sqlite3): Stores search records and results retrieved from live API searches
++ Reference database (pgx_v{PGX_DATA_VERSION}.sqlite3): A versioned, reference dataset containing pre-loaded, validated star allele results
+
+The default database is located in the project's root directory, while the reference database is located in the data directory.
+
+**Timezone**
+The application uses the Europe/London time zone, as specified by TIME_ZONE variable. The application timestamps will be configured within this UK time zone.
+
+**Debug**
+For deployment DEBUG has been updated to False.
+
 ## Models
 
 The application uses three models:
@@ -38,7 +55,7 @@ The application uses three models:
 + star_allele_search: Stores details of searches performed
 + star_allele_result: Stores results retrieved from live API searches
 
-The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. 
+The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. The star_allele_result model records the schema version for the retrieved data, therefore when changes to the API function require a schema version update, the results stored from the previous outdated API return will not be reused.
 
 For each search performed, the star_allele_search model will store the submitted term, the normalised term, whether the result was reused from the database record and for live searches, a foreign key linking to the corresponding star_allele_results instance.
 
@@ -95,7 +112,7 @@ How to run the tests and check the code style will be written here as tests are 
 <!--logging-start-->
 ## Logging
 
-The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KB, after which files will be rotated to a maximum of three files. 
+The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KiB, after which files will be rotated to a maximum of three files. 
 
 Logging configuration is detailed in settings.py and executed within logger.py. The stream handler can output logs from INFO level and the file handler can output logs from DEBUG level. The loggers are set to WARNING for deployment but this can be selectable by updating this level within settings.py.
 
