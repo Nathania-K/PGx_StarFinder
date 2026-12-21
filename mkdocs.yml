@@ -1,8 +1,8 @@
 # mkdocs.yml: settings for the documentation website.
 #
-# MkDocs reads ONLY the folder named in `docs_dir`. Pages elsewhere
-# (such as README.md) are not part of the site, so docs pages are separate
-# copies of README sections. When one changes, update the other.
+# MkDocs reads ONLY the folder named in `docs_dir`. The pages there pull
+# their content from README.md sections with the include-markdown plugin,
+# so README.md is the single source: edit the README, not the docs pages.
 site_name: PGxStarFinder
 site_description: Web app for searching pharmacogenomic (PGx) information by star allele
 site_url: https://Nathania-K.github.io/PGx_StarFinder/
