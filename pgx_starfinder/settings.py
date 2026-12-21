@@ -30,7 +30,7 @@ SECRET_KEY = "dev"
 
 DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 # Show times (e.g. when a live search result was fetched) in UK time, not
 # Django's default (America/Chicago).

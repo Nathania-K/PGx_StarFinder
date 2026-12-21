@@ -347,20 +347,16 @@ their errors will be written here.
 
 ### Models
 
-How the `star_allele_result` and `star_allele_search` models store results and
-searches will be written here.
+The application uses three models:
++ data_version: Stores pre-loaded, validated star allele results
++ star_allele_search: Stores details of searches performed
++ star_allele_result: Stores results retrieved from live API searches
+
+The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. The star_allele_result model records the schema version for the retrieved data, therefore when changes to the API function require a schema version update, the results stored from the previous outdated API return will not be reused.
+
+For each search performed, the star_allele_search model will store the submitted term, the normalised term, whether the result was reused from the database record and for live searches, a foreign key linking to the corresponding star_allele_results instance.
 
 ### Settings
-
-How `settings.py` sets up the default database, time zone, debug mode and
-other settings will be written here.
-
-### Building the reference database
-
-How `build.py` and the `preload_database` command work will be written here.
-For how to use them, see **Data and versions**.
-
-## Settings
 
 The application configuration is defined in settings.py.
 
@@ -377,16 +373,10 @@ The application uses the Europe/London time zone, as specified by TIME_ZONE vari
 **Debug**
 For deployment DEBUG has been updated to False.
 
-## Models
+### Building the reference database
 
-The application uses three models:
-+ data_version: Stores pre-loaded, validated star allele results
-+ star_allele_search: Stores details of searches performed
-+ star_allele_result: Stores results retrieved from live API searches
-
-The star_allele_result is only used when a result cannot be found in the validated database and the user performs a live search using their credentials. This model stores the returned result json which will be reused on subsequent live searches for the same star allele within the 7-day expiry period. The star_allele_result model records the schema version for the retrieved data, therefore when changes to the API function require a schema version update, the results stored from the previous outdated API return will not be reused.
-
-For each search performed, the star_allele_search model will store the submitted term, the normalised term, whether the result was reused from the database record and for live searches, a foreign key linking to the corresponding star_allele_results instance.
+How `build.py` and the `preload_database` command work will be written here.
+For how to use them, see **Data and versions**.
 
 <!--technical-end-->
 
@@ -477,7 +467,7 @@ for each source's licence and how to credit it.
 ---
 
 <!--docker-start-->
-## Docker
+### Docker
 
 The application can be run within a Docker container. This requires Docker (Docker Engine) to be installed.
 If Docker is not already installed you can download it from here: 
@@ -539,7 +529,7 @@ How `test_build.py`, `test_preload_database.py` and
 ---
 
 <!--logging-start-->
-## Logging
+### Logging
 
 The application implements logging to record events and errors during execution. Logging data is passed to both the stream and a rotating log file. The log files are saved within the home directory as hidden files. The maximum file size for log files is 100KiB, after which files will be rotated to a maximum of three files. 
 
