@@ -360,7 +360,7 @@ The two databases are described in **Data and versions**.
 
 ### Pages and templates
 
-For PGxStarfinder, the initial URL configuration is produced in `pgx_starfinder/urls.py`. Django then processes each incoming URL request and passes them to the app level `pgx_starfinder/pgx_starfinder_app/urls.py` to map to a specific view (either `home`, `reference_search`, `search` or `links`). 
+For PGxStarFinder, the initial URL configuration is produced in `pgx_starfinder/urls.py`. Django then processes each incoming URL request and passes them to the app level `pgx_starfinder/pgx_starfinder_app/urls.py` to map to a specific view (either `home`, `reference_search`, `search` or `links`). 
 
 The views (`pgx_starfinder/pgx_starfinder_app/views.py`) then prepare data for the page, rendering the HTML templates from `pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/`. 
 
@@ -811,13 +811,32 @@ python -m pytest \
     --cov-report=html \
     --cov-report=xml
 ```
+This command can also be used in PowerShell as a one line command without backslashes:
+
+```powershell
+python -m pytest --cov=pgx_starfinder --cov-report=term-missing --cov-report=html --cov-report=xml
+```
 
 This prints a coverage summary in the terminal, creates a coverage report viewable within a browser and writes a `coverage.xml` file. Running this command locally does not upload the report to Codecov (upload performed by CI).
 
 To view the coverage file either open `htmlcov/index.html` in a web browser or use the following command:
 
+For macOS:
+
 ```bash
 open htmlcov/index.html
+```
+
+For Linux desktop:
+
+```bash
+xdg-open htmlcov/index.html
+```
+
+For PowerShell:
+
+```powershell
+Start-Process .\htmlcov\index.html
 ```
 
 **Continuous Integration (CI)**
