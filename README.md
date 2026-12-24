@@ -360,8 +360,41 @@ The two databases are described in **Data and versions**.
 
 ### Pages and templates
 
-How `urls.py` and the templates make the home, results and Useful Links pages
-will be written here.
+For PGxStarFinder, the initial URL configuration is produced in `pgx_starfinder/urls.py`. Django then processes each incoming URL request and passes them to the app level `pgx_starfinder/pgx_starfinder_app/urls.py` to map to a specific view (either `home`, `reference_search`, `search` or `links`). 
+
+The views (`pgx_starfinder/pgx_starfinder_app/views.py`) then prepare data for the page, rendering the HTML templates from `pgx_starfinder/pgx_starfinder_app/templates/pgx_starfinder/`. 
+
+In terms of the HTMLs, the `base.html` provides a shared build (i.e. structure, navigation bar, layout and stylesheet) used in all templates, providing consistent styling and preventing repetitive markup in each template.
+
+Styling is loaded from `pgx_starfinder/pgx_starfinder_app/static/pgx_starfinder/style.css`.
+
+The `index.html` contains the main form which sends a POST request to the reference-search (`/reference-search/`) view first (please see **Reference search** for further details to how this view answers a search request). Where there is no record within the versioned database or for an allele search with a failed status, the view re-renders `index.html` again alongside the error message, search term and live search option. 
+
+When the live search option is chosen, the template will display a second form which posts to `/search/` to use the API search for star alleles. Please see **Live search** for further details to how this view answers a search request.
+
+Both the referenced and live searches use `results.html` of which the view will pass a nested `result` dictionary to the template which will then display the data appropriately in the following sections:
+  - Allele Information
+  - Variant Information
+  - Academic Findings
+  - Drug Information
+
+If the results came from the versioned database, the template will receive `data_version` and display which version of the database was used for the result under the results page's heading. If the results came from the live search option, the template receives `live_search` and `fetched_at` to be displayed near the page heading. Any missing reason fields will also be displayed there upon a partial result return.
+
+For visual example of how pages and templates are used during a search, please see **Request flow** 
+
+The `links.html` contains the 'Useful Links' page. This page contains a list of external links which may be of help to the user in relation to star allele/variant information. Links will open in a new tab and uses the security/privacy feature of `rel="noopener noreferrer"` to:
+
+  - Prevent opened tab from controlling/redirecting the app's page via JavaScript.
+  - Prevent the browser from providing information to the external website about the page the user came from.
+
+An overall summary table of what URLs are linked to which views, templates and their purpose is supplied below:
+
+| URL | View | Template | Purpose |
+| --- | --- | --- | --- |
+| `/` | `home` | `index.html` | Displays the homepage where search form is located |
+| `/reference-search/` | `reference_search` | `results.html` (on valid search) or `index.html` (no available result) | Searches the reference database (versioned) | 
+| `/search/` | `search` | `results.html` (on valid search) or `index.html` (invalid result) | Runs the live search or uses a recent cached result. |
+| `/links/` | `links` | `links.html` | Creates the Useful Links page where external links to PGx resources are found. |
 
 ### Reference search
 
@@ -718,8 +751,112 @@ tests.
 
 ### Running the tests, CI and Codecov
 
-How to run the tests, measure coverage, check the code style and read the CI
-and Codecov results will be written here.
+**Running Tests**
+
+*NOTE: BEFORE RUNNING TEST LOCALLY, PLEASE EITHER ACTIVATE THE CONDA ENVIRONMENT OR ENSURE TESTS ARE RUN WITH DOCKER - PLEASE SEE **INSTALLATION** and **DOCKER** FOR DETAILS*
+
+Testing configuration for the app is set out within `pyproject.toml` which indicates to `pytest-django` the settings to be used (`pgx_starfinder.settings`) and where the testing suite is (`tests/`).
+
+There are two groups of tests - the normal testing suite and the live API tests:
+
+ - The normal testing suite replaces external services with fake calls (see `tests/mock_data`) and does not use live API searches, therefore does not require an internet connection or API credentials. 
+
+ - The four live API tests (`tests/test_live_api.py`) are defaulted to skip unless explicitly enabled. Please see **Live API tests** for further details. 
+
+To run the normal test suite, use the following command with the project environment activated:
+
+```bash
+python -m pytest
+```
+*Note: add the `--quiet` flag to the end of the command if you wish for a shorter output.* 
+
+Expected output: `75 passed, 4 skipped`.
+
+To run individual tests, perform the command in the following format:
+
+ - `python -m pytest tests/<test_name.py>` (for all tests within a file).
+ - `python -m pytest tests/<test_name.py>::<function>` (for a specific test in a file).
+
+ For example:
+ 
+ ```bash
+ python -m pytest tests/test_views.py
+ ```
+will run all test functions in `tests/test_views.py`. 
+
+
+ ```bash
+ python -m pytest tests/test_views.py::test_home_page_returns_200
+ ```
+will run the test function `test_home_page_returns_200` in `tests/test_views.py`
+
+
+**Measuring coverage**
+
+Continuous Integration (CI) automates coverage report generation (using pytest-cov) and uploads the files to Codecov - a service that records test coverage as a percentage of the code that was executed when the tests suite has run. Codecov then displays:
+
+- Overall test coverage 
+- Coverage of individual files
+- Lines not exercised by tests 
+- Whether a pull request increases/decreases coverage
+
+The Codecov badge is displayed at the top of this `README.md` which will show the percentage of code currently covered by tests. Clicking this badge will open the Codecov website so overall coverage and file-by-file results can be viewed.
+
+If you wish to measure the coverage manually, use the following command:
+
+```bash
+python -m pytest \
+    --cov=pgx_starfinder \
+    --cov-report=term-missing \
+    --cov-report=html \
+    --cov-report=xml
+```
+This command can also be used in PowerShell as a one line command without backslashes:
+
+```powershell
+python -m pytest --cov=pgx_starfinder --cov-report=term-missing --cov-report=html --cov-report=xml
+```
+
+This prints a coverage summary in the terminal, creates a coverage report viewable within a browser and writes a `coverage.xml` file. Running this command locally does not upload the report to Codecov (upload performed by CI).
+
+To view the coverage file either open `htmlcov/index.html` in a web browser or use the following command:
+
+For macOS:
+
+```bash
+open htmlcov/index.html
+```
+
+For Linux desktop:
+
+```bash
+xdg-open htmlcov/index.html
+```
+
+For PowerShell:
+
+```powershell
+Start-Process .\htmlcov\index.html
+```
+
+**Continuous Integration (CI)**
+
+For PGxStarfinder, CI is defined within `.github/workflows/ci.yml`. GitHub Actions runs the CI workflow for every pull requests targeting `main` or `develop` branch, and for every push to these branches. GitHub Actions run the workflow outlined in `.github/workflows/ci.yml`:
+
+ - installs the project
+ - runs the automated tests
+ - measures test coverage
+ - builds and tests the Docker image
+ - starts the containerised application and checks its response
+
+The file contains two jobs;
+
+ - `test`: Checks that the project is installed using the required Python version (3.12), runs pytest with both terminal and XML coverage reports and uploads the `coverage.xml` to Codecov.
+- `docker`: Checks that the Docker image builds correctly, runs tests inside the Docker image, starts the containerised Django application, checks the application responds successfully and uploads the container's coverage report to Codecov (with the `docker` flag). 
+
+**Code Styling**
+
+No automated code-style or linting command is currently configured in pyproject.toml or the CI workflow, therefore, code styling must be inspected manually during review.
 
 ### Live API tests
 
