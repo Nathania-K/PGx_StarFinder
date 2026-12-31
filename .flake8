@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 79
+# Black does not wrap long comments and strings, so long lines are not checked.
+extend-ignore = E501
+extend-exclude = .venv, venv, build, site
