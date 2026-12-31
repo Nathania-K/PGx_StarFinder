@@ -820,6 +820,8 @@ python -m pytest --cov=pgx_starfinder --cov-report=term-missing --cov-report=htm
 
 This prints a coverage summary in the terminal, creates a coverage report viewable within a browser and writes a `coverage.xml` file. Running this command locally does not upload the report to Codecov (upload performed by CI).
 
+Coverage is measured for the app's source code only. The Django settings and the migrations are left out (see `[tool.coverage.run]` in `pyproject.toml`).
+
 To view the coverage file either open `htmlcov/index.html` in a web browser or use the following command:
 
 For macOS:

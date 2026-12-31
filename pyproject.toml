@@ -106,6 +106,17 @@ DJANGO_SETTINGS_MODULE = "pgx_starfinder.settings"
 testpaths = ["tests"]
 
 # =====================================
+# Coverage configuration
+# =====================================
+[tool.coverage.run]
+# Measure the app's own source code only: leave out the Django settings,
+# which run before the app loads, and the generated migrations.
+omit = [
+    "pgx_starfinder/settings.py",
+    "pgx_starfinder/pgx_starfinder_app/migrations/*"
+]
+
+# =====================================
 # Build system configuration
 # =====================================
 [build-system]
