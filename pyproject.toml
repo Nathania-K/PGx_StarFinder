@@ -20,8 +20,6 @@ version = "0.0.1"
 
 description = "Clinical Pharmacogenomics (PGx) tool for star allele resolution"
 
-license = {file = "LICENSE.txt"}
-
 authors = [{name = "Siqi Yin", email = "siqi.yin@nhs.net"},
     {name = "Becky Alsop", email = "becky.alsop@postgrad.manchester.ac.uk"},
     {name = "David Fishwick", email = "david.fishwick-2@postgrad.manchester.ac.uk"},

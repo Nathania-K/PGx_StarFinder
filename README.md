@@ -214,7 +214,8 @@ python manage.py migrate
 
 - `environment.yml` fixes the Python version (3.12) and installs nothing else
   with conda.
-- `requirements.txt` pins the exact version of every Python package;
+- `requirements.txt` pins the exact version of each package listed in it;
+  pip chooses compatible versions of their own dependencies.
   `pyproject.toml` reads it, so there is one list to keep up to date.
 - The reference data is a fixed, versioned file, so the same version always
   gives the same answer.
