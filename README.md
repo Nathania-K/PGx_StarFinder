@@ -84,7 +84,10 @@ PharmVar API key and a VariantValidator (SHAIP) login: see step 5.
 | --- | --- | --- |
 | Windows | PowerShell, conda | 3.12 |
 | Ubuntu | bash, conda | 3.12 |
-| GitHub Actions `ubuntu-latest` | bash, pip | 3.12 |
+| GitHub Actions `ubuntu-latest` (Ubuntu 26.04.1 LTS on 31 Dec 2026) | bash, pip | 3.12.16 |
+
+Main package versions: Django 6.0.5, pandas 2.2.1, requests 2.31.0 and pytest
+9.0.3. The full list is in `requirements.txt`.
 
 Each step below ends with a check, so you know it worked before moving on.
 
@@ -103,8 +106,8 @@ Check: `git status --short --branch` shows `## main...origin/main`.
 conda env create --file environment.yml
 ```
 
-This makes an environment called `pgxsf_env` with Python 3.12 and pip only.
-Every Python package is installed by pip in step 4.
+This makes an environment called `pgxsf_env` with Python 3.12 and pip, then
+uses pip to install the pinned packages in `requirements.txt`.
 
 Check: `conda env list` shows `pgxsf_env`.
 
@@ -117,14 +120,14 @@ conda activate pgxsf_env
 Check: your prompt starts with `(pgxsf_env)`, and `python --version` shows
 `Python 3.12`.
 
-### 4. Install PGxStarFinder and its packages
+### 4. Install PGxStarFinder
 
 ```bash
 python -m pip install .
 ```
 
-This builds the app from `pyproject.toml` and installs the pinned versions in
-`requirements.txt`. If you will change the code, use
+This builds and installs the app from `pyproject.toml`. Its packages are
+already there from step 2. If you will change the code, use
 `python -m pip install --editable .` instead, so your changes take effect
 without reinstalling.
 
@@ -212,8 +215,8 @@ python manage.py migrate
 
 ### Notes on reproducibility
 
-- `environment.yml` fixes the Python version (3.12) and installs nothing else
-  with conda.
+- `environment.yml` fixes the Python version (3.12) and installs the packages
+  in `requirements.txt` with pip.
 - `requirements.txt` pins the exact version of each package listed in it;
   pip chooses compatible versions of their own dependencies.
   `pyproject.toml` reads it, so there is one list to keep up to date.
