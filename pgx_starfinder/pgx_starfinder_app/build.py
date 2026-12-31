@@ -78,12 +78,16 @@ def allele_names(genes, pause=0.5):
 
     for gene_symbol in genes:
         response = requests.get(
-            f"{pm_url}/genes/{gene_symbol}", headers=request_headers, timeout=60
+            f"{pm_url}/genes/{gene_symbol}",
+            headers=request_headers,
+            timeout=60,
         )
 
         # Unknown gene: warn and move on to the next one.
         if response.status_code == 404:
-            logger.warning("PharmVar has no gene %s, so it is skipped", gene_symbol)
+            logger.warning(
+                "PharmVar has no gene %s, so it is skipped", gene_symbol
+            )
             continue
 
         # Any other error stops the build (see Raises).
@@ -101,7 +105,9 @@ def allele_names(genes, pause=0.5):
         # Log the count per gene, so the log shows progress and can be
         # checked against PharmVar's website.
         logger.info(
-            "PharmVar has %d star alleles for %s", len(gene_allele_names), gene_symbol
+            "PharmVar has %d star alleles for %s",
+            len(gene_allele_names),
+            gene_symbol,
         )
         all_allele_names.update(gene_allele_names)
         time.sleep(pause)
@@ -191,7 +197,9 @@ def already_stored(schema_version, database="default"):
     return set(saved_results.values_list("normalised_term", flat=True))
 
 
-def build_alleles(names, schema_version, database="default", max_retries=2, pause=1.0):
+def build_alleles(
+    names, schema_version, database="default", max_retries=2, pause=1.0
+):
     """Look up and save every allele that is not saved yet.
 
     Parameters
@@ -283,7 +291,9 @@ def build_alleles(names, schema_version, database="default", max_retries=2, paus
         counts[status] += 1
         if status == "failed":
             logger.warning(
-                "Stored %s as failed after %d retries", allele_name, retries_used
+                "Stored %s as failed after %d retries",
+                allele_name,
+                retries_used,
             )
         else:
             logger.info("Stored %s as %s", allele_name, status)

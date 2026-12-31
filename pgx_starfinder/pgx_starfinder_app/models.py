@@ -1,9 +1,11 @@
 """
 Database models: star_allele_result stores API results for reuse (7-day cache),
-star_allele_search records every search made. Part of the application code based on UoM Software 
+star_allele_search records every search made. Part of the application code based on UoM Software
 Development course practice (Nathania and Becky).
 """
+
 from django.db import models
+
 
 class star_allele_result(models.Model):
     """Storage of search return json. Model developed using code written by Codex AI"""
@@ -26,10 +28,14 @@ class star_allele_result(models.Model):
         ("partial", "Partial"),
         ("failed", "Failed"),
     ]
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="complete")
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, default="complete"
+    )
 
     # PharmVar's stable identifier for this allele definition, e.g. PV00614.
-    pharmvar_id = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    pharmvar_id = models.CharField(
+        max_length=20, blank=True, default="", db_index=True
+    )
 
     fetched_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(db_index=True)
@@ -41,12 +47,12 @@ class star_allele_result(models.Model):
                     "normalised_term",
                     "schema_version",
                     "reusable",
-                    "expires_at"
+                    "expires_at",
                 ]
             )
         ]
         ordering = ["-fetched_at"]
-    
+
     def __str__(self):
         """return human-readable description of the cached result"""
         return f"{self.normalised_term} ({self.schema_version})"

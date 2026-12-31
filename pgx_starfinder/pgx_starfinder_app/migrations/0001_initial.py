@@ -8,35 +8,74 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='star_allele_result',
+            name="star_allele_result",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('normalised_term', models.CharField(db_index=True, max_length=100)),
-                ('schema_version', models.CharField(max_length=20)),
-                ('search_return', models.JSONField(null=True)),
-                ('reusable', models.BooleanField(default=True)),
-                ('fetched_at', models.DateTimeField(auto_now_add=True)),
-                ('expires_at', models.DateTimeField(db_index=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "normalised_term",
+                    models.CharField(db_index=True, max_length=100),
+                ),
+                ("schema_version", models.CharField(max_length=20)),
+                ("search_return", models.JSONField(null=True)),
+                ("reusable", models.BooleanField(default=True)),
+                ("fetched_at", models.DateTimeField(auto_now_add=True)),
+                ("expires_at", models.DateTimeField(db_index=True)),
             ],
             options={
-                'ordering': ['-fetched_at'],
-                'indexes': [models.Index(fields=['normalised_term', 'schema_version', 'reusable', 'expires_at'], name='pgx_starfin_normali_2305bd_idx')],
+                "ordering": ["-fetched_at"],
+                "indexes": [
+                    models.Index(
+                        fields=[
+                            "normalised_term",
+                            "schema_version",
+                            "reusable",
+                            "expires_at",
+                        ],
+                        name="pgx_starfin_normali_2305bd_idx",
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
-            name='star_allele_search',
+            name="star_allele_search",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('submitted_term', models.CharField(max_length=100)),
-                ('normalised_term', models.CharField(db_index=True, max_length=100)),
-                ('searched_at', models.DateTimeField(auto_now_add=True)),
-                ('served_from_database', models.BooleanField(default=False)),
-                ('result', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='searches', to='pgx_starfinder_app.star_allele_result')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("submitted_term", models.CharField(max_length=100)),
+                (
+                    "normalised_term",
+                    models.CharField(db_index=True, max_length=100),
+                ),
+                ("searched_at", models.DateTimeField(auto_now_add=True)),
+                ("served_from_database", models.BooleanField(default=False)),
+                (
+                    "result",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="searches",
+                        to="pgx_starfinder_app.star_allele_result",
+                    ),
+                ),
             ],
         ),
     ]

@@ -75,14 +75,19 @@ def test_classify_gives_retry_partial_and_complete():
     # Every source answered, but one permanently had nothing: partial.
     assert (
         build.classify(
-            {"Temporary_Failure": False, "CPIC_Missing_Reason": "No CPIC record"}
+            {
+                "Temporary_Failure": False,
+                "CPIC_Missing_Reason": "No CPIC record",
+            }
         )
         == "partial"
     )
 
     # Every source answered with data (an empty missing reason): complete.
     assert (
-        build.classify({"Temporary_Failure": False, "CPIC_Missing_Reason": None})
+        build.classify(
+            {"Temporary_Failure": False, "CPIC_Missing_Reason": None}
+        )
         == "complete"
     )
 
@@ -91,13 +96,18 @@ def test_pharmvar_id_from_keeps_ids_and_rejects_messages():
     """pharmvar_id_from keeps a real PharmVar ID and drops anything else."""
     # A real ID is kept.
     assert (
-        build.pharmvar_id_from({"Allele_Data": {"PharmVar_ID": "PV00614"}}) == "PV00614"
+        build.pharmvar_id_from({"Allele_Data": {"PharmVar_ID": "PV00614"}})
+        == "PV00614"
     )
 
     # When PharmVar fails, the field holds an error message: dropped.
     assert (
         build.pharmvar_id_from(
-            {"Allele_Data": {"PharmVar_ID": "HTTP Error 500, please try again."}}
+            {
+                "Allele_Data": {
+                    "PharmVar_ID": "HTTP Error 500, please try again."
+                }
+            }
         )
         == ""
     )
@@ -121,7 +131,9 @@ def test_build_alleles_stores_skips_and_retries(monkeypatch):
         lookups_made.append(allele_name)
         if allele_name == "TESTGENE*3":
             return {"Valid": False, "Temporary_Failure": True}
-        missing_reason = "No CPIC record" if allele_name == "TESTGENE*2" else None
+        missing_reason = (
+            "No CPIC record" if allele_name == "TESTGENE*2" else None
+        )
         return {
             "Valid": True,
             "Temporary_Failure": False,
@@ -133,7 +145,9 @@ def test_build_alleles_stores_skips_and_retries(monkeypatch):
     allele_name_list = ["TESTGENE*1", "TESTGENE*2", "TESTGENE*3"]
 
     # First run: *3 fails every time, so it is tried once plus two retries.
-    counts = build.build_alleles(allele_name_list, "v3", max_retries=2, pause=0)
+    counts = build.build_alleles(
+        allele_name_list, "v3", max_retries=2, pause=0
+    )
 
     assert counts == {"complete": 1, "partial": 1, "failed": 1, "skipped": 0}
     assert lookups_made.count("TESTGENE*3") == 3
@@ -150,20 +164,28 @@ def test_build_alleles_stores_skips_and_retries(monkeypatch):
 
     # A failed result is never marked reusable; a good one is.
     assert (
-        star_allele_result.objects.get(normalised_term="TESTGENE*3").reusable is False
+        star_allele_result.objects.get(normalised_term="TESTGENE*3").reusable
+        is False
     )
-    assert star_allele_result.objects.get(normalised_term="TESTGENE*1").reusable is True
+    assert (
+        star_allele_result.objects.get(normalised_term="TESTGENE*1").reusable
+        is True
+    )
 
     # The PharmVar ID is saved with the result.
     assert (
-        star_allele_result.objects.get(normalised_term="TESTGENE*1").pharmvar_id
+        star_allele_result.objects.get(
+            normalised_term="TESTGENE*1"
+        ).pharmvar_id
         == "PV00001"
     )
 
     # Second run: *1 and *2 are already saved, so they are skipped, and only
     # the failed *3 is looked up again. No new rows are added.
     lookups_made.clear()
-    counts = build.build_alleles(allele_name_list, "v3", max_retries=0, pause=0)
+    counts = build.build_alleles(
+        allele_name_list, "v3", max_retries=0, pause=0
+    )
 
     assert counts == {"complete": 0, "partial": 0, "failed": 1, "skipped": 2}
     assert lookups_made == ["TESTGENE*3"]

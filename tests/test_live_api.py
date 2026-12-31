@@ -6,17 +6,23 @@ the credentials in .env, so run them by hand, not in CI:
 
 Code based on https://docs.pytest.org/en/stable/how-to/skipping.html
 """
+
 import os
 
 import pytest
 
-from pgx_starfinder.pgx_starfinder_app.pgx_api import clinpgx_api, cpic_api, pharmvar_api
+from pgx_starfinder.pgx_starfinder_app.pgx_api import (
+    clinpgx_api,
+    cpic_api,
+    pharmvar_api,
+)
 from pgx_starfinder.pgx_starfinder_app.vv_api import vv_api
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("RUN_LIVE_TESTS"),
     reason="live API test, set RUN_LIVE_TESTS=1 to run",
 )
+
 
 def test_live_pharmvar_and_vv():
     """PharmVar returns CYP2C19*2 with its ID, and VariantValidator adds a description."""

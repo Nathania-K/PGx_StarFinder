@@ -6,6 +6,7 @@ versioned reference database (#47), and the older live search calls the
 services directly. See the Notes section of the reference_search
 docstring for why both are kept.
 """
+
 import logging
 from pathlib import Path
 
@@ -31,11 +32,12 @@ LINKS_TEMPLATE = "pgx_starfinder/links.html"
 # Enables old searches to be invalid when API structure is changed
 # Change this when data_unification's output changes
 # v3: adds Temporary_Failure, VV_Missing_Reason and per-variant VV_Note, and changes
-# how intergenic variants and the allele description are handled (#38). A 404 from 
+# how intergenic variants and the allele description are handled (#38). A 404 from
 # CPIC or VariantValidator is temporary, so v3 results cached with it are dropped.
 CURRENT_SCHEMA_VERSION = "v3"
 # Stored searches can be reused for brief period, after which new search is made
 RESULT_LIFETIME = timedelta(days=7)
+
 
 # Defines and render application homepage.
 def home(request: HttpRequest) -> HttpResponse:
@@ -131,10 +133,14 @@ def search(request: HttpRequest) -> HttpResponse:
         # may pass (network, server error, login, parsing, VariantValidator, ClinPGx
         # guidelines). Those results are not stored, so the next search tries the APIs
         # again. Permanent answers (e.g. "not found, check input") are stored.
-        has_temporary_failure = bool(result and result.get("Temporary_Failure"))
+        has_temporary_failure = bool(
+            result and result.get("Temporary_Failure")
+        )
 
         if has_temporary_failure:
-            logger.info("API return has temporary failures, result not stored in database")
+            logger.info(
+                "API return has temporary failures, result not stored in database"
+            )
 
         # Create result record if valid to store
         if result and not has_temporary_failure:
@@ -145,8 +151,10 @@ def search(request: HttpRequest) -> HttpResponse:
                 reusable=True,
                 expires_at=(now + RESULT_LIFETIME),
             )
-            logger.info("search return for %s added to database", normalised_term)
-               
+            logger.info(
+                "search return for %s added to database", normalised_term
+            )
+
     # Create search record and note where served from (db vs API)
     star_allele_search.objects.create(
         submitted_term=search_term,
@@ -157,11 +165,7 @@ def search(request: HttpRequest) -> HttpResponse:
     logger.info("new search record stored for %s", search_term)
 
     # Formats the nested dictionary over multiple lines for a more readable HTML display.
-    result_display = pformat(
-        result,
-        sort_dicts=False,
-        width=1
-    )
+    result_display = pformat(result, sort_dicts=False, width=1)
 
     # Renders formatted result on the results page.
     return render(
@@ -170,12 +174,15 @@ def search(request: HttpRequest) -> HttpResponse:
         {
             "search_term": search_term,
             "result": result,
-            "result_display":result_display,
+            "result_display": result_display,
             # Marks the page as a live search result, not from a data version.
             "live_search": True,
-            "fetched_at": result_instance.fetched_at if result_instance else now,
+            "fetched_at": (
+                result_instance.fetched_at if result_instance else now
+            ),
         },
     )
+
 
 # Label of the versioned reference database in settings.DATABASES
 # (the data/pgx_vN.sqlite3 file built by preload_database).
@@ -233,7 +240,10 @@ def reference_search(request: HttpRequest) -> HttpResponse:
         return render(
             request,
             HOME_TEMPLATE,
-            {"error_message": "Please enter a star allele.", "search_term": search_term},
+            {
+                "error_message": "Please enter a star allele.",
+                "search_term": search_term,
+            },
             status=400,
         )
     # Same normalisation the build used when it saved each allele.
@@ -244,7 +254,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
     # otherwise quietly create an empty file and every search would miss.
     reference_file_path = Path(settings.DATABASES[REFERENCE_DATABASE]["NAME"])
     if not reference_file_path.exists():
-        logger.error("Reference database file not found: %s", reference_file_path)
+        logger.error(
+            "Reference database file not found: %s", reference_file_path
+        )
         return render(
             request,
             HOME_TEMPLATE,
@@ -260,7 +272,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
 
     version_record = data_version.objects.using(REFERENCE_DATABASE).first()
     if version_record is None or not version_record.finished:
-        logger.error("Reference database %s is not finished", reference_file_path)
+        logger.error(
+            "Reference database %s is not finished", reference_file_path
+        )
         return render(
             request,
             HOME_TEMPLATE,
@@ -294,7 +308,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
     )
     reference_results = star_allele_result.objects.using(REFERENCE_DATABASE)
     if is_PV:
-        stored_result = reference_results.filter(pharmvar_id=normalised_term).first()
+        stored_result = reference_results.filter(
+            pharmvar_id=normalised_term
+        ).first()
     else:
         stored_result = reference_results.filter(
             normalised_term=normalised_term
@@ -305,7 +321,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
     # page itself, which would mislead anyone reading the log.)
     if stored_result is None:
         logger.info(
-            "%s not in data version %s", normalised_term, version_record.version
+            "%s not in data version %s",
+            normalised_term,
+            version_record.version,
         )
         # The gene is the part before the "*", e.g. NUDT15 from NUDT15*2.
         searched_gene = normalised_term.split("*")[0]
@@ -351,7 +369,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
 
     if stored_result.status == "failed":
         logger.info(
-            "%s failed in data version %s", normalised_term, version_record.version
+            "%s failed in data version %s",
+            normalised_term,
+            version_record.version,
         )
         return render(
             request,
@@ -367,7 +387,9 @@ def reference_search(request: HttpRequest) -> HttpResponse:
         )
 
     logger.info(
-        "%s answered from data version %s", normalised_term, version_record.version
+        "%s answered from data version %s",
+        normalised_term,
+        version_record.version,
     )
     result = stored_result.search_return
     return render(
@@ -393,7 +415,7 @@ def links(request: HttpRequest) -> HttpResponse:
     Returns:
         HttpResponse: Rendered Useful Links page.
     """
-    
-    logger.debug("Rendering useful links page.")    
-    
+
+    logger.debug("Rendering useful links page.")
+
     return render(request, LINKS_TEMPLATE)

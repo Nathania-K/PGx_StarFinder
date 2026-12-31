@@ -8,6 +8,7 @@ standard result dictionary.
 Used by pgx_api.py and vv_api.py so every
 failed call returns the same Valid/Reason/Temporary structure.
 """
+
 import logging
 
 import requests
@@ -15,7 +16,9 @@ import requests
 logger = logging.getLogger(__name__)
 
 
-def handle_request_error(error, api_name="API", context="consult", item_in_url=True):
+def handle_request_error(
+    error, api_name="API", context="consult", item_in_url=True
+):
     """
     Takes any requests exception and returns a standardised result dictionary.
     HTTP errors go to handle_http_error; everything else (no connection, timeout,
@@ -26,14 +29,18 @@ def handle_request_error(error, api_name="API", context="consult", item_in_url=T
 
     # In requests, an invalid JSON body is also a RequestException, but it is not a network failure.
     if isinstance(error, requests.exceptions.JSONDecodeError):
-        reason = f"{api_name} returned an unreadable response, please try again."
+        reason = (
+            f"{api_name} returned an unreadable response, please try again."
+        )
     else:
         reason = f"Network failure during {api_name} consult: {error}, please try again."
     logger.error("%s request failed during %s: %s", api_name, context, error)
     return {"Valid": False, "Reason": reason, "Temporary": True}
 
 
-def handle_http_error(error, api_name="API", context="consult", item_in_url=True):
+def handle_http_error(
+    error, api_name="API", context="consult", item_in_url=True
+):
     """
     Takes an HTTPError object and returns a standardised result dictionary.
 
@@ -46,8 +53,14 @@ def handle_http_error(error, api_name="API", context="consult", item_in_url=True
 
     # The only permanent answer: the item doesn't exist, so the result may be stored.
     if status_code == 404 and item_in_url:
-        logger.warning("%s returned 404 during %s: %s", api_name, context, error)
-        return {"Valid": False, "Reason": f"Item not found in {api_name}, check input.", "Temporary": False}
+        logger.warning(
+            "%s returned 404 during %s: %s", api_name, context, error
+        )
+        return {
+            "Valid": False,
+            "Reason": f"Item not found in {api_name}, check input.",
+            "Temporary": False,
+        }
 
     # Everything else may work later, so the result must not be stored.
     if status_code in (401, 403):
@@ -56,5 +69,11 @@ def handle_http_error(error, api_name="API", context="consult", item_in_url=True
         reason = f"{api_name} endpoint not found or unavailable, please try again later."
     else:
         reason = f"HTTP Error {status_code} during {context}: {error}, please try again."
-    logger.error("%s returned HTTP %s during %s: %s", api_name, status_code, context, error)
+    logger.error(
+        "%s returned HTTP %s during %s: %s",
+        api_name,
+        status_code,
+        context,
+        error,
+    )
     return {"Valid": False, "Reason": reason, "Temporary": True}

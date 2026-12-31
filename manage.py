@@ -1,7 +1,8 @@
 """Command-line utility for running Django management commands."""
 
-import os 
+import os
 import sys
+
 
 def main():
     """
@@ -13,24 +14,25 @@ def main():
     Commands supplied on command line is forwareded unchanged to Django's processing.
     """
 
-    #Tells Django which modules to load.
+    # Tells Django which modules to load.
     os.environ.setdefault(
         "DJANGO_SETTINGS_MODULE",
         "pgx_starfinder.settings",
     )
 
-    #Imports Django's management command framework.
+    # Imports Django's management command framework.
     try:
         from django.core.management import execute_from_command_line
 
     except ImportError as exc:
         raise ImportError(
-            "Couldn't import Django." 
+            "Couldn't import Django."
             "Check if installed and if Conda enviroment is activated "
         ) from exc
 
-    #Pass command-line args directly to Django.
+    # Pass command-line args directly to Django.
     execute_from_command_line(sys.argv)
+
 
 if __name__ == "__main__":
     main()

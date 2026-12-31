@@ -156,7 +156,9 @@ def fake_build(tmp_path, settings, monkeypatch):
         """Stand in for current_commit: always the same made-up hash."""
         return FAKE_COMMIT
 
-    monkeypatch.setattr(preload_database, "current_commit", fake_current_commit)
+    monkeypatch.setattr(
+        preload_database, "current_commit", fake_current_commit
+    )
 
     def fake_allele_names(genes):
         """Stand in for build.allele_names (PharmVar's gene endpoint).
@@ -373,7 +375,9 @@ def test_rerun_retries_only_failures_then_finishes(fake_build):
 
     # Check: data_unification was called 3 times for TESTGENE*2
     # (1 try + 2 retries, ATTEMPTS_PER_FAILED_ALLELE).
-    attempts_at_failing_allele = fake_build["called_alleles"].count(failing_allele)
+    attempts_at_failing_allele = fake_build["called_alleles"].count(
+        failing_allele
+    )
     assert attempts_at_failing_allele == ATTEMPTS_PER_FAILED_ALLELE
 
     # Run 2: clear failing_alleles, so fake_data_unification now succeeds
@@ -442,7 +446,9 @@ def test_unfinished_version_refuses_other_genes_or_other_commit(
         """Stand in for current_commit after the code has changed."""
         return OTHER_FAKE_COMMIT
 
-    monkeypatch.setattr(preload_database, "current_commit", fake_changed_commit)
+    monkeypatch.setattr(
+        preload_database, "current_commit", fake_changed_commit
+    )
     # preload_database raises CommandError. pytest.raises passes only if the
     # message contains "was started with commit".
     with pytest.raises(CommandError, match="was started with commit"):

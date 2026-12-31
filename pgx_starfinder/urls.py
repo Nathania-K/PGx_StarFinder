@@ -2,6 +2,4 @@
 
 from django.urls import include, path
 
-urlpatterns = [
-    path("", include("pgx_starfinder.pgx_starfinder_app.urls"))
-]
+urlpatterns = [path("", include("pgx_starfinder.pgx_starfinder_app.urls"))]

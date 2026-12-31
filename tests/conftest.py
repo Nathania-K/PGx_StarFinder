@@ -84,4 +84,6 @@ def django_db_modify_db_settings(
     # as a file in the temporary folder. For SQLite, NAME is the path of the
     # database file. Only the test NAME is changed for the test, and the
     # other test settings Django has already filled in are kept.
-    reference_settings["TEST"]["NAME"] = str(test_folder / "test_reference.sqlite3")
+    reference_settings["TEST"]["NAME"] = str(
+        test_folder / "test_reference.sqlite3"
+    )

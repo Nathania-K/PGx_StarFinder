@@ -120,8 +120,12 @@ def current_commit():
     except (OSError, subprocess.CalledProcessError) as error:
         # OSError: git is not installed. CalledProcessError: git failed,
         # for example because this folder is not a git repository.
-        logger.error("Refused to build: could not read the git commit: %s", error)
-        raise CommandError(f"Could not read the git commit: {error}") from error
+        logger.error(
+            "Refused to build: could not read the git commit: %s", error
+        )
+        raise CommandError(
+            f"Could not read the git commit: {error}"
+        ) from error
 
     if uncommitted_changes:
         logger.error("Refused to build: the code has uncommitted changes")
@@ -168,7 +172,9 @@ def use_version_file(version_number):
 class Command(BaseCommand):
     """Django management command: python manage.py preload_database."""
 
-    help = "Build a versioned, read-only reference database for the given genes."
+    help = (
+        "Build a versioned, read-only reference database for the given genes."
+    )
 
     def add_arguments(self, parser):
         """Define the command-line options.
@@ -217,7 +223,9 @@ class Command(BaseCommand):
 
         # Step 1: Tidy the genes. Strip spaces, use upper case, remove
         # repeats and sort.
-        gene_symbols = sorted({gene.strip().upper() for gene in options["genes"]})
+        gene_symbols = sorted(
+            {gene.strip().upper() for gene in options["genes"]}
+        )
         genes_as_text = " ".join(gene_symbols)
 
         # Step 2: the commit of the code doing the build.
@@ -272,14 +280,18 @@ class Command(BaseCommand):
         if version_record is None:
             # First build of version N: create its data_version row, recording
             # the genes, schema version and code commit it is built from.
-            version_record = data_version.objects.using(REFERENCE_DATABASE).create(
+            version_record = data_version.objects.using(
+                REFERENCE_DATABASE
+            ).create(
                 version=version_number,
                 genes=genes_as_text,
                 schema_version=CURRENT_SCHEMA_VERSION,
                 code_commit=commit_hash,
             )
         elif version_record.finished:
-            logger.error("Refused to build version %s: it is finished", version_number)
+            logger.error(
+                "Refused to build version %s: it is finished", version_number
+            )
             raise CommandError(
                 f"Version {version_number} is finished and cannot be changed. "
                 "Build a new version instead."
@@ -307,7 +319,7 @@ class Command(BaseCommand):
                 f"{version_record.code_commit}. Finish it with that code, "
                 "or build a new version."
             )
-        
+
         # If none of the checks above stopped the build, this is either a new
         # version, or an unfinished one started with the same genes and code,
         # so carry on: alleles already stored will be skipped.
@@ -328,7 +340,9 @@ class Command(BaseCommand):
         # Step 6: Build. build_alleles skips alleles already stored and
         # retries failures.
         counts_this_run = build_alleles(
-            allele_name_list, CURRENT_SCHEMA_VERSION, database=REFERENCE_DATABASE
+            allele_name_list,
+            CURRENT_SCHEMA_VERSION,
+            database=REFERENCE_DATABASE,
         )
 
         # Step 7: update this version's data_version row with how many
@@ -359,7 +373,7 @@ class Command(BaseCommand):
             elapsed_minutes,
         )
 
-        # Show the result in the terminal 
+        # Show the result in the terminal
         # (the logger above keeps the lasting record).
         # self.stdout.write is used instead of print()
         # so the tests can capture this message and check it.
