@@ -551,13 +551,3 @@ def data_unification(star_allele, api_key=None, vv_email=None, vv_password=None)
         **reasons,
     }
     return unified_result
-
-
-if __name__ == "__main__":
-    # Run from the repository root: python -m pgx_starfinder.pgx_starfinder_app.pgx_api
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
-    print(pharmvar_api("CYP2C19*2"))
-    print(cpic_api("CYP2C19*2"))
-    print(clinpgx_api("CYP2C19*2"))
-    print(data_unification("CYP2C19*2"))
-    print(data_unification("CYP2C19*9"))

@@ -294,11 +294,3 @@ def vv_api(variant_hgvs, email=None, password=None):
     if single:
         return results[variants[0]]
     return {variant: results[variant] for variant in variants}
-
-
-if __name__ == "__main__":
-    # Run from the repository root: python -m pgx_starfinder.pgx_starfinder_app.vv_api
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
-    print(vv_api("NM_000088.3:c.589G>T"))
-    print(vv_api(["NM_000088.3:c.589G>T", "NC_000017.10:g.41243432del"]))
-    print(vv_api("CYP2C19*2"))

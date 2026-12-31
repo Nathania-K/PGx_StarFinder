@@ -20,8 +20,6 @@ version = "0.0.1"
 
 description = "Clinical Pharmacogenomics (PGx) tool for star allele resolution"
 
-license = {file = "LICENSE.txt"}
-
 authors = [{name = "Siqi Yin", email = "siqi.yin@nhs.net"},
     {name = "Becky Alsop", email = "becky.alsop@postgrad.manchester.ac.uk"},
     {name = "David Fishwick", email = "david.fishwick-2@postgrad.manchester.ac.uk"},
@@ -106,6 +104,17 @@ include = ["pgx_starfinder*"]
 # manage.py uses.
 DJANGO_SETTINGS_MODULE = "pgx_starfinder.settings"
 testpaths = ["tests"]
+
+# =====================================
+# Coverage configuration
+# =====================================
+[tool.coverage.run]
+# Measure the app's own source code only: leave out the Django settings,
+# which run before the app loads, and the generated migrations.
+omit = [
+    "pgx_starfinder/settings.py",
+    "pgx_starfinder/pgx_starfinder_app/migrations/*"
+]
 
 # =====================================
 # Build system configuration
